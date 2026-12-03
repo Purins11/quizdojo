@@ -668,7 +668,17 @@
       .filter-bar { padding: 10px; }
       .filter-row .select-input { flex: 1 1 130px; min-width: 0 !important; }
     }
+    .onboarding-card { padding: 44px 24px 32px; gap: 14px; }
+    .onboarding-title { font-family: var(--font-serif); font-weight: 700; font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: 0.04em; }
+    .onboarding-title span { display: inline-block; }
+    .onboarding-desc { font-size: 14px; margin-bottom: 8px; }
+    .onboard-drop { max-width: 420px; padding: 16px; }
+    .onboarding-privacy { margin: 10px 0 0; font-size: 12px; color: var(--text-muted); }
+    .onboarding-details { font-size: 12.5px; color: var(--text-secondary); max-width: 460px; }
+    .onboarding-details summary { cursor: pointer; color: var(--text-muted); }
+    .onboarding-details div { margin-top: 6px; text-align: left; line-height: 1.7; }
     @media (hover: none) {
+      .onboard-drop { display: none; }
       .kbd-hint-bar, .buzzer-btn .kbd, .srs-btn .kbd { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -732,26 +742,21 @@
   <main class="main-container">
     <!-- Zero-Data Onboarding Screen (shown strictly when 0 questions exist) -->
     <section id="zeroOnboarding" class="card onboarding-card hidden">
-      <div class="privacy-badge">
-        <span>🔒</span>
-        <span>完全ローカル動作 — 読み込んだCSVや学習履歴は外部サーバーへ一切送信されず、あなたのブラウザ内だけに保存されます。</span>
-      </div>
-      <h1 class="onboarding-title">お手持ちのCSV問題集で早押しを鍛えよう</h1>
-      <p class="onboarding-desc">
-        このツールには初期問題が入っていません。ご自身で購入・作成したCSV/TSV問題集を読み込むことで、早押し練習・SRS復習・前フリ特訓・同解答クロス比較がすぐ使えます。
-      </p>
-      <button type="button" class="onboarding-cta" id="onboardOpenModalBtn">📂 CSV問題集を読み込んで始める</button>
+      <h1 class="onboarding-title"><span>手持ちの問題集で</span><span>早押し練習</span></h1>
+      <p class="onboarding-desc">CSV / TSV を読み込むと始められます</p>
+      <button type="button" class="onboarding-cta" id="onboardOpenModalBtn">問題集を読み込む</button>
 
-      <div class="dropzone" id="onboardDropzone">
+      <div class="dropzone onboard-drop" id="onboardDropzone">
         <input type="file" id="onboardFileOverlay" class="dropzone-native-overlay" multiple aria-label="CSVファイルをドロップまたは選択" />
-        <div style="font-weight:800; font-size:14px; margin-bottom:4px;">ここにCSV / TSVファイルをドラッグ＆ドロップ（複数可）</div>
-        <div style="font-size:12px; color:var(--text-secondary);">クリックしてファイルを選択することもできます</div>
+        <div style="font-size:13px; color:var(--text-secondary);">またはここにファイルをドロップ</div>
       </div>
 
-      <div class="onboarding-format-box">
-        <strong>対応CSVフォーマット（自動判別）：</strong>
-        2列〜4列構成、ヘッダー有無、ピリオド付き番号列（<code>1.</code> <code>No.1</code> など）、UTF-8 / Shift_JIS、複数行セルに自動対応。読み込み前にプレビューで列とモード（⚡ 短文基本 / 🔥 難問）を確認できます。
-      </div>
+      <p class="onboarding-privacy">🔒 データはこのブラウザ内だけに保存されます</p>
+
+      <details class="onboarding-details">
+        <summary>対応しているファイル形式</summary>
+        <div>2〜4列の CSV / TSV（UTF-8・Shift_JIS）。ヘッダー行や番号列の有無は自動で判別し、読み込む前にプレビューで列を確認できます。</div>
+      </details>
     </section>
 
     <!-- ============================================================
@@ -1056,7 +1061,7 @@
   </div>
 
   <footer class="app-footer">
-    QuizDojo — 不具合・要望・感想は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> からどうぞ
+    不具合・要望は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> へ
   </footer>
 
   <!-- Feedback Modal -->
@@ -1087,7 +1092,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.1.0';
+      const APP_VERSION = '1.1.1';
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1853,6 +1858,7 @@
         document.getElementById('bzFilterBar').classList.toggle('hidden', !hasData);
         document.getElementById('bzStageCard').classList.toggle('hidden', !hasData);
         document.getElementById('bzKbdBar').classList.toggle('hidden', !hasData);
+        document.querySelector('.tuner-panel').classList.toggle('hidden', !hasData);
         updateTunerUI();
       }
 
