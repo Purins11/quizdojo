@@ -666,6 +666,11 @@
     }
     .import-action-bar .btn { padding: 13px 14px; font-size: 14px; }
     .import-action-bar .btn-primary { flex: 1; font-size: 15px; font-weight: 900; }
+    .settings-group h3 { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--text-secondary); }
+    .settings-group + .settings-group { border-top: 1px solid var(--border); padding-top: 16px; }
+    .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .settings-note { margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
+    .settings-group .tuner-grid { margin-bottom: 10px; }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -716,8 +721,8 @@
 
       <div class="header-actions">
         <button type="button" class="btn btn-sm" id="openFeedbackBtn" title="コメント・バグ報告を送る">💬</button>
-        <button type="button" class="btn btn-sm" id="themeToggleBtn" title="ライト/ダーク切替">🌙</button>
-        <button type="button" class="btn btn-primary btn-sm" id="openDataModalBtn">📂 CSV読込 / 管理</button>
+        <button type="button" class="btn btn-sm" id="openSettingsBtn">⚙️ 設定</button>
+        <button type="button" class="btn btn-primary btn-sm" id="openDataModalBtn">📂 問題集</button>
       </div>
     </div>
 
@@ -757,95 +762,13 @@
     <section id="tab-buzzer" class="tab-section">
       <div class="filter-bar" id="bzFilterBar">
         <div class="filter-row">
-          <select id="bzSourceFilter" class="select-input" style="min-width:165px;"></select>
+          <select id="bzSourceFilter" class="select-input" aria-label="出題するセット"></select>
           <select id="bzQueueMode" class="select-input">
             <option value="srs">スマート復習 (SRS優先)</option>
             <option value="random">ランダム</option>
             <option value="slow">遅押し改善 (&gt;65%)</option>
             <option value="wrong">誤答復習</option>
           </select>
-          <select id="bzDisplayMode" class="select-input">
-            <option value="normal">通常 (文字＋音声)</option>
-            <option value="blind">ブラインド聴覚 (音声のみ)</option>
-            <option value="silent">無音 (文字のみ)</option>
-          </select>
-          <label class="toggle-pill" id="pillFurigana">
-            <input type="checkbox" id="optFurigana" /> ふりがな非表示
-          </label>
-          <label class="toggle-pill active" id="pillSound">
-            <input type="checkbox" id="optSound" checked /> 効果音
-          </label>
-          <button type="button" class="btn btn-sm" id="bzReshuffleBtn" style="margin-left:auto;">キュー再構築</button>
-        </div>
-      </div>
-
-      <!-- Collapsible Voice & Sync Tuner (always accessible even with 0 Qs) -->
-      <div class="tuner-panel">
-        <button type="button" class="tuner-header" id="tunerToggleBtn">
-          <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span>🎛️ 音声・同期チューナー</span>
-            <span class="badge badge-accent mono" id="tunerSummaryBadge">音声ON / 1.15x / 補正 0ms</span>
-            <span class="badge badge-emerald hidden" id="boundaryActiveBadge">境界同期 (onboundary)</span>
-          </span>
-          <span id="tunerChevron" style="color:var(--text-secondary); font-size:12px;">▼ 開く</span>
-        </button>
-
-        <div class="tuner-body hidden" id="tunerBody">
-          <div class="tuner-grid">
-            <div class="tuner-item">
-              <div class="tuner-item-head"><span>音声読み上げ &amp; 音声選択</span></div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <label class="toggle-pill active" id="pillTts">
-                  <input type="checkbox" id="optTts" checked /> 音声 ON
-                </label>
-                <select id="optVoiceSelect" class="select-input" style="flex:1; min-width:120px;"></select>
-              </div>
-            </div>
-
-            <div class="tuner-item">
-              <div class="tuner-item-head">
-                <span>読み上げ速度 (Rate)</span>
-                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.15x</span>
-              </div>
-              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.15" />
-              <div class="tuner-slider-labels"><span>0.70x</span><span>1.00x</span><span>2.00x</span></div>
-            </div>
-
-            <div class="tuner-item">
-              <div class="tuner-item-head">
-                <span>文字表示速度 (音声OFF時)</span>
-                <span class="mono" id="indepSpeedLabel" style="color:var(--accent);">75ms/字</span>
-              </div>
-              <input type="range" id="indepSpeedSlider" class="range-slider" min="40" max="160" step="5" value="75" />
-              <div class="tuner-slider-labels"><span>40ms 高速</span><span>75ms</span><span>160ms</span></div>
-            </div>
-
-            <div class="tuner-item">
-              <div class="tuner-item-head">
-                <span>タイミング補正 (Offset)</span>
-                <span class="mono" id="textOffsetLabel" style="color:var(--accent);">0ms</span>
-              </div>
-              <input type="range" id="textOffsetSlider" class="range-slider" min="-800" max="800" step="25" value="0" />
-              <div class="tuner-slider-labels"><span>← 文字を早める</span><span>0ms</span><span>遅らせる →</span></div>
-            </div>
-
-          </div>
-
-          <div class="tuner-test-box">
-            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-              <div style="font-size:12.5px; font-weight:700; color:var(--accent);">
-                🔊 同期テスト（試聴しながらスライダー調整できます）
-              </div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <span class="badge badge-source mono" id="tunerTestStatus">待機中</span>
-                <button type="button" class="btn btn-primary btn-sm" id="tunerTestBtn">🔊 同期テスト (試聴)</button>
-                <button type="button" class="btn btn-sm" id="tunerTestStopBtn">停止</button>
-              </div>
-            </div>
-            <div class="tuner-test-text" id="tunerTestText">
-              テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。
-            </div>
-          </div>
         </div>
       </div>
 
@@ -917,7 +840,7 @@
         <table class="problem-table">
           <thead>
             <tr>
-              <th style="width:130px;">セット / モード</th>
+              <th style="width:130px;">セット</th>
               <th>問題文（理想スラッシュ・メモ）</th>
               <th style="width:160px;">解答</th>
               <th style="width:74px;">正答率</th>
@@ -938,7 +861,7 @@
   <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
     <div class="modal-panel">
       <div class="modal-header">
-        <h2 class="modal-title" id="dataModalTitle">CSV読込 / データ管理</h2>
+        <h2 class="modal-title" id="dataModalTitle">問題集の読み込み・管理</h2>
         <button type="button" class="btn btn-sm" id="closeDataModalBtn">閉じる (Esc)</button>
       </div>
       <div class="modal-body">
@@ -1025,6 +948,114 @@
     不具合・要望は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> へ
   </footer>
 
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-panel" style="max-width:600px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsModalTitle">設定</h2>
+        <button type="button" class="btn btn-sm" id="closeSettingsBtn">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <section class="settings-group">
+          <h3>表示</h3>
+          <div class="settings-row">
+            <select id="themeSelect" class="select-input" aria-label="テーマ">
+              <option value="auto">テーマ: 端末に合わせる</option>
+              <option value="light">テーマ: ライト</option>
+              <option value="dark">テーマ: ダーク</option>
+            </select>
+            <label class="toggle-pill" id="pillFurigana">
+              <input type="checkbox" id="optFurigana" /> ふりがな非表示
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h3>出題</h3>
+          <div class="settings-row">
+            <select id="bzDisplayMode" class="select-input">
+            <option value="normal">通常 (文字＋音声)</option>
+            <option value="blind">ブラインド聴覚 (音声のみ)</option>
+            <option value="silent">無音 (文字のみ)</option>
+          </select>
+            <label class="toggle-pill active" id="pillSound">
+              <input type="checkbox" id="optSound" checked /> 効果音
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h3>音声</h3>
+          <div class="tuner-grid">
+            <div class="tuner-item">
+              <div class="tuner-item-head"><span>音声読み上げ &amp; 音声選択</span></div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <label class="toggle-pill active" id="pillTts">
+                  <input type="checkbox" id="optTts" checked /> 音声 ON
+                </label>
+                <select id="optVoiceSelect" class="select-input" style="flex:1; min-width:120px;"></select>
+              </div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>読み上げ速度 (Rate)</span>
+                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.15x</span>
+              </div>
+              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.15" />
+              <div class="tuner-slider-labels"><span>0.70x</span><span>1.00x</span><span>2.00x</span></div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>文字表示速度 (音声OFF時)</span>
+                <span class="mono" id="indepSpeedLabel" style="color:var(--accent);">75ms/字</span>
+              </div>
+              <input type="range" id="indepSpeedSlider" class="range-slider" min="40" max="160" step="5" value="75" />
+              <div class="tuner-slider-labels"><span>40ms 高速</span><span>75ms</span><span>160ms</span></div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>タイミング補正 (Offset)</span>
+                <span class="mono" id="textOffsetLabel" style="color:var(--accent);">0ms</span>
+              </div>
+              <input type="range" id="textOffsetSlider" class="range-slider" min="-800" max="800" step="25" value="0" />
+              <div class="tuner-slider-labels"><span>← 文字を早める</span><span>0ms</span><span>遅らせる →</span></div>
+            </div>
+
+          </div>
+
+          <div class="tuner-test-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <div style="font-size:12.5px; font-weight:700; color:var(--accent);">
+                🔊 同期テスト（試聴しながらスライダー調整できます）
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge badge-source mono" id="tunerTestStatus">待機中</span>
+                <button type="button" class="btn btn-primary btn-sm" id="tunerTestBtn">🔊 同期テスト (試聴)</button>
+                <button type="button" class="btn btn-sm" id="tunerTestStopBtn">停止</button>
+              </div>
+            </div>
+            <div class="tuner-test-text" id="tunerTestText">
+              テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h3>難問モード</h3>
+          <div class="settings-row">
+            <label class="toggle-pill" id="pillHardMode">
+              <input type="checkbox" id="optHardMode" /> 難問モードを使う
+            </label>
+          </div>
+          <p class="settings-note">オンにすると、セットを「短文基本」と「難問」に分けて別々に練習できます。読み上げ速度もモードごとに設定できます。</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <!-- Feedback Modal -->
   <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
     <div class="modal-panel" style="max-width:520px;">
@@ -1053,7 +1084,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.3.0';
+      const APP_VERSION = '1.4.0';
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1084,6 +1115,7 @@
           displayMode: 'normal',
           hideFurigana: false,
           sound: true,
+          hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
           basic: { ...DEFAULT_MODE_SETTINGS.basic },
           hard:  { ...DEFAULT_MODE_SETTINGS.hard }
         },
@@ -1129,11 +1161,11 @@
       }
 
       function getActiveModeSettings() {
-        return state.globalMode === 'hard' ? state.settings.hard : state.settings.basic;
+        return (state.settings.hardMode && state.globalMode === 'hard') ? state.settings.hard : state.settings.basic;
       }
 
       function getModeScopedQuestions() {
-        if (state.globalMode === 'all') return state.questions;
+        if (!state.settings.hardMode || state.globalMode === 'all') return state.questions;
         return state.questions.filter(q => (q.category || 'basic') === state.globalMode);
       }
 
@@ -1322,6 +1354,8 @@
               hard:  { ...DEFAULT_MODE_SETTINGS.hard,  ...(data.settings.hard || {}) }
             };
           }
+          // 以前のバージョンのデータ: 難問に分類されたセットがあれば難問モードをオンにする
+          if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = state.questions.some(q => q.category === 'hard');
           rebuildIndexes();
         } catch (_) {}
       }
@@ -1609,7 +1643,7 @@
         return {
           filename,
           deckName: deriveDeckName(filename),
-          category: state.globalMode === 'hard' ? 'hard' : 'basic',
+          category: (state.settings.hardMode && state.globalMode === 'hard') ? 'hard' : 'basic',
           maxCols,
           headers: hasHeader ? r0 : Array.from({ length: maxCols }, (_, i) => `列 ${i + 1}`),
           dataRows, qCol, aCol, noteCol
@@ -1682,13 +1716,13 @@
                   <label style="display:block; font-size:11.5px; color:var(--text-secondary); margin-bottom:4px;">セット名</label>
                   <input type="text" class="text-input" style="width:100%;" data-prev-name="${idx}" value="${escapeHtml(p.deckName)}" />
                 </div>
-                <div>
+                ${state.settings.hardMode ? `<div>
                   <label style="display:block; font-size:11.5px; color:var(--text-secondary); margin-bottom:4px;">モード分類</label>
                   <div class="cat-toggle-group">
                     <button type="button" class="cat-toggle-btn ${p.category === 'basic' ? 'active-basic' : ''}" data-prev-cat="${idx}" data-cat="basic">⚡ 短文基本</button>
                     <button type="button" class="cat-toggle-btn ${p.category === 'hard' ? 'active-hard' : ''}" data-prev-cat="${idx}" data-cat="hard">🔥 難問</button>
                   </div>
-                </div>
+                </div>` : ''}
               </div>
               <div class="preview-col-map">
                 <div><label style="display:block; font-size:11px; color:var(--text-secondary); margin-bottom:3px;">問題文列</label><select class="select-input" style="width:100%;" data-prev-col="${idx}" data-role="qCol">${colOpts(p.qCol, false)}</select></div>
@@ -1795,12 +1829,16 @@
       // ------------------------------------------------------------
       function applyTheme() {
         document.documentElement.dataset.theme = state.theme;
-        document.getElementById('themeToggleBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+        document.getElementById('themeSelect').value = state.themeExplicit ? state.theme : 'auto';
       }
 
       function updateGlobalUI() {
         applyTheme();
-        document.body.dataset.mode = state.globalMode;
+        const hardMode = Boolean(state.settings.hardMode);
+        document.body.dataset.mode = hardMode ? state.globalMode : 'basic';
+        document.getElementById('globalModeSwitcher').classList.toggle('hidden', !hardMode);
+        document.getElementById('optHardMode').checked = hardMode;
+        document.getElementById('pillHardMode').classList.toggle('active', hardMode);
         const basicCnt = state.questions.filter(q => q.category !== 'hard').length;
         const hardCnt = state.questions.filter(q => q.category === 'hard').length;
         document.getElementById('countBasic').textContent = basicCnt;
@@ -1813,7 +1851,6 @@
         document.getElementById('bzFilterBar').classList.toggle('hidden', !hasData);
         document.getElementById('bzStageCard').classList.toggle('hidden', !hasData);
         document.getElementById('bzKbdBar').classList.toggle('hidden', !hasData);
-        document.querySelector('.tuner-panel').classList.toggle('hidden', !hasData);
         updateTunerUI();
       }
 
@@ -1834,9 +1871,6 @@
         document.getElementById('optSound').checked = s.sound;
         document.getElementById('pillSound').classList.toggle('active', s.sound);
 
-        document.getElementById('tunerSummaryBadge').textContent = (!s.tts || s.displayMode === 'silent')
-          ? `無音 / ${ms.indepSpeedMs}ms/字`
-          : `音声ON / ${Number(ms.ttsRate).toFixed(2)}x / 補正 ${s.textOffsetMs > 0 ? '+' : ''}${s.textOffsetMs}ms`;
       }
 
       function getModeScopedSources() {
@@ -2139,7 +2173,7 @@
         container.innerHTML = `
           <div class="stage-meta">
             <div class="stage-meta-left">
-              <span class="badge ${q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${q.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</span>
+              ${state.settings.hardMode ? `<span class="badge ${q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${q.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</span>` : ''}
               <span class="badge badge-source">${escapeHtml(q.source)}</span>
               <span class="badge badge-accent mono">${state.bz.index + 1} / ${state.bz.queue.length}</span>
               <span class="badge badge-emerald mono" id="bzStatusPill">${escapeHtml(state.bz.statusText)}</span>
@@ -2308,7 +2342,7 @@
           const acc = p.attempts ? `${Math.round(p.correctCount / p.attempts * 100)}%` : '--';
           const avgB = p.buzzCount ? `${Math.round(p.buzzSum / p.buzzCount)}%` : '--';
           return `<tr>
-            <td><span class="badge ${q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${q.category === 'hard' ? '🔥' : '⚡'} ${escapeHtml(q.source)}</span></td>
+            <td><span class="badge ${!state.settings.hardMode ? 'badge-source' : q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${!state.settings.hardMode ? '' : q.category === 'hard' ? '🔥 ' : '⚡ '}${escapeHtml(q.source)}</span></td>
             <td>${qHtml}${p.memo ? `<div style="font-size:11.5px; color:var(--accent); margin-top:4px;">📝 ${escapeHtml(p.memo)}</div>` : ''}</td>
             <td style="font-weight:800;">${escapeHtml(q.a)}</td>
             <td class="mono">${acc}</td>
@@ -2350,7 +2384,7 @@
                 <span class="mono" style="color:var(--text-secondary); font-size:12px;">${d.count.toLocaleString()}問</span>
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-xs ${d.category === 'hard' ? 'btn-amber' : 'btn-soft'}" data-toggle-cat="${escapeHtml(d.name)}">${d.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</button>
+                ${state.settings.hardMode ? `<button type="button" class="btn btn-xs ${d.category === 'hard' ? 'btn-amber' : 'btn-soft'}" data-toggle-cat="${escapeHtml(d.name)}">${d.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</button>` : ''}
                 <button type="button" class="btn btn-xs ${armedKey === delKey ? 'btn-danger' : ''}" data-del-src="${escapeHtml(d.name)}">${armedKey === delKey ? '本当に削除' : '削除'}</button>
               </div>
             </div>`;
@@ -2384,6 +2418,7 @@
       function applyRestore(data) {
         state.questions = data.questions; state.progress = data.progress || {}; state.reverseProgress = data.reverseProgress || {};
         if (data.settings) state.settings = { ...state.settings, ...data.settings };
+        if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = data.questions.some(q => q.category === 'hard');
         pendingRestore = null; renderRestoreConfirm();
         rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
         showToast(`復元完了 (${state.questions.length}問)`, 'success');
@@ -2443,6 +2478,21 @@
         return `${repoUrl}/issues/new?title=${encodeURIComponent(tpl.title)}&body=${encodeURIComponent(tpl.body)}`;
       }
 
+      function stopTunerTest() {
+        stopSyncEngine(true);
+        document.getElementById('tunerTestStatus').textContent = '待機中';
+        document.getElementById('tunerTestText').textContent = GENERIC_SYNC_TEST_PHRASE;
+      }
+      function openSettingsModal() {
+        stopSyncEngine(true);
+        // 読み上げ途中だった問題は、最初から出し直せるよう待機状態に戻す
+        if (state.questions.length && (state.bz.phase === 'reading' || state.bz.phase === 'waiting')) {
+          state.bz.phase = 'idle'; state.bz.revealIdx = 0; state.bz.statusText = '待機中'; renderBuzzerStage();
+        }
+        document.getElementById('settingsModal').classList.add('open');
+      }
+      function closeSettingsModal() { stopTunerTest(); document.getElementById('settingsModal').classList.remove('open'); }
+
       function openFeedbackModal() {
         stopSyncEngine(true);
         const repoUrl = getFeedbackRepoUrl();
@@ -2466,6 +2516,7 @@
 
       // Keyboard Shortcuts
       document.addEventListener('keydown', e => {
+        if (document.getElementById('settingsModal').classList.contains('open')) { if (e.key === 'Escape') closeSettingsModal(); return; }
         if (document.getElementById('feedbackModal').classList.contains('open')) { if (e.key === 'Escape') closeFeedbackModal(); return; }
         if (document.getElementById('dataModal').classList.contains('open')) { if (e.key === 'Escape') closeDataModal(); return; }
         const tag = document.activeElement?.tagName;
@@ -2492,8 +2543,20 @@
 
       // Bind All Events
       function bindEvents() {
-        document.getElementById('themeToggleBtn').addEventListener('click', () => {
-          state.theme = state.theme === 'dark' ? 'light' : 'dark'; state.themeExplicit = true; applyTheme(); persistState();
+        document.getElementById('themeSelect').addEventListener('change', e => {
+          const v = e.target.value;
+          state.themeExplicit = v !== 'auto';
+          state.theme = state.themeExplicit ? v : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          applyTheme(); persistState();
+        });
+        document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+        document.getElementById('settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeSettingsModal(); });
+        document.getElementById('optHardMode').addEventListener('change', e => {
+          state.settings.hardMode = e.target.checked;
+          if (!e.target.checked) state.globalMode = 'basic';
+          state.bz.customQueueIds = null;
+          persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderActiveTab();
         });
         document.getElementById('globalModeSwitcher').addEventListener('click', e => {
           const btn = e.target.closest('.mode-btn');
@@ -2577,13 +2640,8 @@
         document.getElementById('bzDisplayMode').addEventListener('change', e => { state.settings.displayMode = e.target.value; if (e.target.value === 'blind') state.settings.tts = true; updateTunerUI(); persistState(); renderBuzzerStage(); });
         document.getElementById('optFurigana').addEventListener('change', e => { state.settings.hideFurigana = e.target.checked; updateTunerUI(); persistState(); renderBuzzerStage(); });
         document.getElementById('optSound').addEventListener('change', e => { state.settings.sound = e.target.checked; updateTunerUI(); persistState(); });
-        document.getElementById('bzReshuffleBtn').addEventListener('click', () => { buildBuzzerQueue(); renderBuzzerStage(); });
         document.getElementById('clearCustomQueueBtn').addEventListener('click', () => { state.bz.customQueueIds = null; buildBuzzerQueue(); renderBuzzerStage(); });
 
-        document.getElementById('tunerToggleBtn').addEventListener('click', () => {
-          const h = document.getElementById('tunerBody').classList.toggle('hidden');
-          document.getElementById('tunerChevron').textContent = h ? '▼ 開く' : '▲ 閉じる';
-        });
         document.getElementById('optTts').addEventListener('change', e => { state.settings.tts = e.target.checked; if (!e.target.checked) stopSyncEngine(true); updateTunerUI(); persistState(); });
         document.getElementById('optVoiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; persistState(); });
         document.getElementById('ttsRateSlider').addEventListener('input', e => { getActiveModeSettings().ttsRate = Number(e.target.value); updateTunerUI(); persistState(); });
