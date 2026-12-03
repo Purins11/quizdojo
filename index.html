@@ -685,6 +685,16 @@
     .changelog-entry + .changelog-entry { border-top: 1px solid var(--border); padding-top: 14px; }
     .changelog-head { display: flex; align-items: baseline; gap: 10px; font-size: 15px; }
     .changelog-head span { font-size: 12px; color: var(--text-muted); }
+    /* 問題文中のスラッシュ: 幅を持たない目印にして、入れても行の折り返しが変わらないようにする */
+    .sl-mark { position: relative; }
+    .sl-mark::after {
+      content: ''; position: absolute; left: -1px; top: 0.02em; bottom: 0.02em; width: 4px;
+      border-radius: 2px; transform: skewX(-16deg); pointer-events: none;
+    }
+    .sl-mark.buzz::after { background: var(--amber); }
+    .sl-mark.ideal::after { background: var(--emerald); }
+    .sl-mark.ideal.both::after { left: 4px; }
+    .question-box { justify-content: flex-start; }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -1115,12 +1125,16 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.0';
+      const APP_VERSION = '1.6.1';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.1', date: '2026-12-03', items: [
+          ['fix', '早押ししたとき・解答を表示したときに、問題文の行がずれて動くことがある不具合を修正'],
+          ['improve', '音声つきのとき、文字がまとめて飛んで表示されにくいように調整']
+        ] },
         { v: '1.6.0', date: '2026-12-03', items: [
           ['add', '更新履歴を追加（画面下の「更新履歴」から開けます）']
         ] },
@@ -1511,6 +1525,7 @@
           if (!syncEngine.running || syncEngine.started) return;
           syncEngine.started = true;
           syncEngine.startTime = performance.now();
+          syncEngine.lastTick = syncEngine.startTime; syncEngine.shownMora = 0;
           if (syncEngine.fallbackTimer !== null) { clearTimeout(syncEngine.fallbackTimer); syncEngine.fallbackTimer = null; }
           if (syncEngine.onStateChange) syncEngine.onStateChange('reading', syncEngine.useSpeech ? '読み上げ中 (同期)' : '文字送り中');
           tickSyncLoop();
@@ -1534,6 +1549,12 @@
             } else {
               targetMora = Math.max(0, elapsedMs / msPerMora);
             }
+            // 音声側からの位置補正は一気に反映せず、進む速さを 0.3〜3倍 の範囲で変えて追いつく（文字が飛ばないように）
+            const dt = Math.min(100, now - syncEngine.lastTick); syncEngine.lastTick = now;
+            const step = dt / msPerMora;
+            const err = targetMora - (syncEngine.shownMora + step);
+            syncEngine.shownMora += step + Math.max(-0.7 * step, Math.min(2 * step, err));
+            targetMora = syncEngine.shownMora;
             let lo = 0, hi = syncEngine.spokenText.length;
             while (lo < hi) {
               const mid = (lo + hi + 1) >> 1;
@@ -2148,7 +2169,7 @@
           const ch = isLowSurrogate ? '' : (isHighSurrogate ? displayStr.slice(i, i + 2) : displayStr[i]);
           const cls = `rc${i < shownCount ? ' on' : ''}${(!withBuzzSlash && i === shownCount - 1) ? ' cur' : ''}`;
           html += `<span class="${cls}">${escapeHtml(ch)}</span>`;
-          if (withBuzzSlash && i + 1 === shownCount) html += `<span class="slash-buzz">/</span>`;
+          if (withBuzzSlash && i + 1 === shownCount) html += `<span class="sl-mark buzz"></span>`;
         }
         return html;
       }
@@ -2169,8 +2190,8 @@
         for (let i = 0; i < displayStr.length; i++) {
           const unrev = i >= buzzIdx ? ' char-unrevealed' : '';
           html += `<span class="char-clickable${unrev}" data-char-idx="${i + 1}" title="クリックで理想スラッシュ (${i + 1}文字目)">${escapeHtml(displayStr[i])}</span>`;
-          if (i + 1 === buzzIdx) html += `<span class="slash-buzz" title="今回の押し位置">/</span>`;
-          if (idealIdx && i + 1 === idealIdx) html += `<span class="slash-ideal" title="理想スラッシュ">/</span>`;
+          if (i + 1 === buzzIdx) html += `<span class="sl-mark buzz"></span>`;
+          if (idealIdx && i + 1 === idealIdx) html += `<span class="sl-mark ideal${idealIdx === buzzIdx ? ' both' : ''}"></span>`;
         }
         return html;
       }
