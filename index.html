@@ -677,6 +677,14 @@
     .onboarding-details { font-size: 12.5px; color: var(--text-secondary); max-width: 460px; }
     .onboarding-details summary { cursor: pointer; color: var(--text-muted); }
     .onboarding-details div { margin-top: 6px; text-align: left; line-height: 1.7; }
+    /* 確認中は他の項目を隠し、確定ボタンを画面下に固定する */
+    .modal-body.previewing > :not(#importPreviewSection) { display: none; }
+    .import-action-bar {
+      position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; margin: 14px -20px -24px; padding: 12px 20px;
+      background: var(--bg-card); border-top: 1px solid var(--border);
+    }
+    .import-action-bar .btn { padding: 13px 14px; font-size: 14px; }
+    .import-action-bar .btn-primary { flex: 1; font-size: 15px; font-weight: 900; }
     @media (hover: none) {
       .onboard-drop { display: none; }
       .kbd-hint-bar, .buzzer-btn .kbd, .srs-btn .kbd { display: none; }
@@ -1013,14 +1021,13 @@
 
         <!-- Pre-import Confirmation Preview -->
         <div id="importPreviewSection" class="hidden">
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <span style="font-size:14px; font-weight:900; color:var(--accent);">🔍 インポート確認プレビュー</span>
-            <div style="display:flex; gap:8px;">
-              <button type="button" class="btn btn-sm" id="cancelPreviewBtn">キャンセル</button>
-              <button type="button" class="btn btn-emerald btn-sm" id="commitImportBtn">✅ この設定でインポート確定</button>
-            </div>
-          </div>
+          <div style="font-size:15px; font-weight:900; margin-bottom:4px;">読み込み内容の確認</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">列とモードが合っていれば、下のボタンでインポートします。</div>
           <div id="importPreviewStack" class="preview-stack"></div>
+          <div class="import-action-bar">
+            <button type="button" class="btn" id="cancelPreviewBtn">キャンセル</button>
+            <button type="button" class="btn btn-primary" id="commitImportBtn">インポートする</button>
+          </div>
         </div>
 
         <!-- Registered Sets Management -->
@@ -1092,7 +1099,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.1.1';
+      const APP_VERSION = '1.1.2';
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1701,6 +1708,14 @@
       function renderImportPreviewSection() {
         const sec = document.getElementById('importPreviewSection');
         const stack = document.getElementById('importPreviewStack');
+        const modalBody = document.querySelector('#dataModal .modal-body');
+        const wasPreviewing = modalBody.classList.contains('previewing');
+        modalBody.classList.toggle('previewing', state.pendingPreviews.length > 0);
+        if (state.pendingPreviews.length) {
+          const totalRows = state.pendingPreviews.reduce((n, p) => n + p.dataRows.length, 0);
+          document.getElementById('commitImportBtn').textContent = `${totalRows.toLocaleString()}行をインポートする`;
+          if (!wasPreviewing) document.querySelector('#dataModal .modal-panel').scrollTop = 0;
+        }
         if (!state.pendingPreviews.length) { sec.classList.add('hidden'); stack.innerHTML = ''; return; }
         sec.classList.remove('hidden');
 
