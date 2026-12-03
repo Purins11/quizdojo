@@ -695,6 +695,9 @@
     .sl-mark.ideal::after { background: var(--emerald); }
     .sl-mark.ideal.both::after { left: 4px; }
     .question-box { justify-content: flex-start; }
+    /* 1.00x は 0.70〜2.00 の範囲の約23%の位置。つまみの真下に来るように置く */
+    .rate-labels { position: relative; }
+    .rate-labels .rate-mid { position: absolute; left: calc(10px + (100% - 20px) * 0.2308); transform: translateX(-50%); }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -1044,7 +1047,7 @@
                 <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.00x</span>
               </div>
               <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.00" />
-              <div class="tuner-slider-labels"><span>0.70x</span><span>1.00x</span><span>2.00x</span></div>
+              <div class="tuner-slider-labels rate-labels"><span>0.70x</span><span class="rate-mid">1.00x</span><span>2.00x</span></div>
             </div>
 
             <div class="tuner-item">
@@ -1125,12 +1128,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.2';
+      const APP_VERSION = '1.6.3';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.3', date: '2026-12-03', items: [
+          ['fix', '設定の「読み上げ速度」で、目盛りの「1.00x」がつまみの位置とずれていたのを修正']
+        ] },
         { v: '1.6.2', date: '2026-12-03', items: [
           ['improve', '標準の速さをゆっくりめに変更（読み上げ 1.15倍 → 1.0倍、文字表示 75 → 140ms/字）。速さは「設定」の「音声」で変えられます']
         ] },
