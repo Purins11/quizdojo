@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <meta name="author" content="sylow" />
+  <meta name="description" content="手持ちの問題集（CSV）を読み込んで早押し練習ができる無料アプリ。登録なし、データは端末の中だけに保存されます。" />
+  <!-- アイコン（ブラウザのタブ・ホーム画面に追加したとき） -->
+  <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <meta name="apple-mobile-web-app-title" content="QuizDojo" />
+  <!-- リンクを貼ったときのプレビュー（X・LINE・Discordなど） -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="QuizDojo — 手持ちの問題集で早押し練習" />
+  <meta property="og:description" content="CSVの問題集を読み込んで、読み上げつきで早押し練習。無料・登録なし・データは端末の中だけ。" />
+  <meta property="og:url" content="https://purins11.github.io/quizdojo/" />
+  <meta property="og:image" content="https://purins11.github.io/quizdojo/ogp.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <title>QuizDojo — 競技クイズ早押し・SRSトレーナー</title>
   <style>
     /* ============================================================
@@ -1157,7 +1170,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.8.2';
+      const APP_VERSION = '1.8.3';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1199,6 +1212,9 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.8.3', date: '2026-12-04', items: [
+          ['add', 'アイコンを追加。ホーム画面に追加すると QuizDojo のアイコンで並びます。リンクを貼ったときのプレビュー画像も付きました']
+        ] },
         { v: '1.8.2', date: '2026-12-04', items: [
           ['improve', '音声つきのとき、文字が声より少し早く出ていたのを調整（0.1秒遅らせました）。細かい好みは「設定」の「タイミング補正」で合わせられます']
         ] },
