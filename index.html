@@ -1128,12 +1128,16 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.6';
+      const APP_VERSION = '1.6.7';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.7', date: '2026-12-03', items: [
+          ['fix', '音声つきのとき、文字の進む速さが途中で変わって音声とずれる不具合を修正。文字は一定の速さで進むようになりました'],
+          ['improve', '設定の「同期テスト」を最後まで流すと、その端末の声の速さを測って文字表示を合わせます（読み上げ速度を変えたらもう一度）']
+        ] },
         { v: '1.6.6', date: '2026-12-03', items: [
           ['fix', '音声つきのとき、問題文の後半が一気に表示される（飛ぶ）ことがある不具合を修正'],
           ['improve', '設定の「同期テスト」を最後まで流すと、その端末の声の速さに文字表示が合うようになります']
@@ -1517,20 +1521,28 @@
           || availableVoices[0] || null;
       }
 
-      function getCalibratedMsPerMora() {
+      // 声の速さ（1拍あたりのミリ秒）。声と読み上げ速度の組み合わせごとに、最後まで読み切った
+      // ときの実測値だけを覚える。未測定のあいだは一般的な速さの見積もりを使う。
+      function voiceCalibrationKey(rate) {
         const v = getSelectedVoice();
-        const key = v ? v.voiceURI : 'default';
-        return state.settings.voiceCalibration[key] || 130;
+        return `${v ? v.voiceURI : 'default'}@${Number(rate).toFixed(2)}`;
+      }
+
+      function getCalibratedMsPerMora(rate) {
+        return state.settings.voiceCalibration[voiceCalibrationKey(rate)] || Math.round(130 / rate);
+      }
+
+      function hasVoiceCalibration(rate) {
+        return Boolean(state.settings.voiceCalibration[voiceCalibrationKey(rate)]);
       }
 
       function updateVoiceCalibration(actualMs, totalMora, rate) {
         if (actualMs < 800 || totalMora < 5) return;
-        const measured = (actualMs * rate) / totalMora;
-        if (measured < 65 || measured > 420) return;
-        const v = getSelectedVoice();
-        const key = v ? v.voiceURI : 'default';
-        const prev = state.settings.voiceCalibration[key] || 130;
-        state.settings.voiceCalibration[key] = Math.round(prev * 0.5 + measured * 0.5);
+        const measured = actualMs / totalMora;
+        if (measured < 50 || measured > 500) return;
+        const key = voiceCalibrationKey(rate);
+        const prev = state.settings.voiceCalibration[key];
+        state.settings.voiceCalibration[key] = Math.round(prev ? prev * 0.5 + measured * 0.5 : measured);
         persistState();
       }
 
@@ -1549,7 +1561,7 @@
         const { cum, totalMora } = buildCumulativeMoraWeights(spokenText);
         const ms = getActiveModeSettings();
 
-        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0; syncEngine.liveMsPerMora = 0; syncEngine.finishing = false;
+        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0; syncEngine.finishing = false;
         syncEngine.onBoundaryFired = false; syncEngine.boundarySpokenIdx = 0; syncEngine.boundaryTime = 0;
         syncEngine.spokenText = spokenText; syncEngine.displayText = displayText; syncEngine.spokenToDisplay = spokenToDisplay;
         syncEngine.cumMora = cum; syncEngine.totalMora = totalMora;
@@ -1578,22 +1590,13 @@
           let displayIdx = 0;
           if (syncEngine.useSpeech) {
             const rate = Number(curMode.ttsRate) || 0.85;
-            const msPerMora = (syncEngine.liveMsPerMora || getCalibratedMsPerMora()) / rate;
-            let targetMora = 0;
-            if (syncEngine.onBoundaryFired) {
-              const baseMora = syncEngine.cumMora[Math.min(syncEngine.boundarySpokenIdx, syncEngine.spokenText.length)];
-              targetMora = baseMora + (Math.max(0, now - syncEngine.boundaryTime - offsetMs) / msPerMora);
-            } else {
-              targetMora = Math.max(0, elapsedMs / msPerMora);
-            }
-            // 音声側からの位置補正は一気に反映せず、進む速さを 0.3〜3倍 の範囲で変えて追いつく（文字が飛ばないように）
+            // 文字は1問のあいだ一定の速さで進める（途中で速さを変えない）。
+            // 音声が先に終わったときだけ、残りを早送りで出し切る。
+            const msPerMora = getCalibratedMsPerMora(rate);
             const dt = Math.min(100, now - syncEngine.lastTick); syncEngine.lastTick = now;
-            const step = dt / msPerMora;
-            if (syncEngine.finishing) targetMora = syncEngine.totalMora + 1; // 音声が先に終わった: 残りを早送りで出し切る
-            const err = targetMora - (syncEngine.shownMora + step);
-            const maxExtra = syncEngine.finishing ? 3 * step : 1.2 * step;
-            syncEngine.shownMora += step + Math.max(-0.5 * step, Math.min(maxExtra, err));
-            targetMora = syncEngine.shownMora;
+            if (syncEngine.finishing) syncEngine.shownMora += 4 * (dt / msPerMora);
+            else syncEngine.shownMora = Math.max(syncEngine.shownMora, elapsedMs / msPerMora);
+            const targetMora = syncEngine.shownMora;
             let lo = 0, hi = syncEngine.spokenText.length;
             while (lo < hi) {
               const mid = (lo + hi + 1) >> 1;
@@ -1632,26 +1635,7 @@
             if (syncEngine.activeUtterance !== utter || !syncEngine.running) return;
             if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
               if (!syncEngine.started) beginTimeline();
-              const idx = Math.min(ev.charIndex, syncEngine.spokenText.length);
-              const tNow = performance.now();
-              const moraSoFar = syncEngine.cumMora[idx];
-              const elapsed = tNow - syncEngine.startTime;
-              let measured = 0;
-              if (moraSoFar >= 5 && elapsed > 500) {
-                measured = (elapsed * utter.rate) / moraSoFar;
-                if (measured < 65 || measured > 420) return; // ありえない速さになる位置情報は信用しない
-              }
-              syncEngine.onBoundaryFired = true;
-              syncEngine.boundarySpokenIdx = idx;
-              syncEngine.boundaryTime = tNow;
-              // 実際の声の速さをその場で測り、文字の進む速さを合わせる（途中で早押ししても次回に活かす）
-              if (measured) {
-                syncEngine.liveMsPerMora = syncEngine.liveMsPerMora ? syncEngine.liveMsPerMora * 0.5 + measured * 0.5 : measured;
-                if (moraSoFar >= 12) {
-                  const v = getSelectedVoice();
-                  state.settings.voiceCalibration[v ? v.voiceURI : 'default'] = Math.round(syncEngine.liveMsPerMora);
-                }
-              }
+              syncEngine.onBoundaryFired = true; // 診断表示用。位置合わせには使わない（端末によって不正確なため）
               document.getElementById('boundaryActiveBadge')?.classList.remove('hidden');
             }
           };
@@ -2649,7 +2633,7 @@
           `- バージョン: ${APP_VERSION}`,
           `- ブラウザ: ${navigator.userAgent}`,
           `- 画面幅: ${window.innerWidth}px / テーマ: ${state.theme}`,
-          `- 音声読み上げ: ${state.settings.tts ? 'ON' : 'OFF'} / 表示モード: ${state.settings.displayMode} / 速度: ${getActiveModeSettings().ttsRate}x / 声の実測: ${getCalibratedMsPerMora()}ms/拍`
+          `- 音声読み上げ: ${state.settings.tts ? 'ON' : 'OFF'} / 表示モード: ${state.settings.displayMode} / 速度: ${getActiveModeSettings().ttsRate}x / 声の速さ: ${getCalibratedMsPerMora(Number(getActiveModeSettings().ttsRate) || 0.85)}ms/拍${hasVoiceCalibration(Number(getActiveModeSettings().ttsRate) || 0.85) ? '' : '(未測定)'}`
         ].join('\n');
       }
 
@@ -2858,7 +2842,7 @@
               const cur = idx > 0 && idx <= disp.length ? `<span class="cur">${escapeHtml(disp[idx - 1])}</span>` : '';
               textEl.innerHTML = `<span class="lit">${lit}</span>${cur}${escapeHtml(disp.slice(idx))}`;
             },
-            onComplete: () => { statusEl.textContent = `完了（位置情報${syncEngine.onBoundaryFired ? 'あり' : 'なし'}・${getCalibratedMsPerMora()}ms/拍）`; persistState(); }
+            onComplete: () => { const r = Number(getActiveModeSettings().ttsRate) || 0.85; statusEl.textContent = state.settings.tts ? `完了（声の速さ ${getCalibratedMsPerMora(r)}ms/拍${hasVoiceCalibration(r) ? '・測定済み' : '・未測定'}）` : '完了'; }
           });
         });
         document.getElementById('tunerTestStopBtn').addEventListener('click', () => {
