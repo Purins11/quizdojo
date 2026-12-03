@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
+  <meta name="author" content="sylow" />
   <title>QuizDojo — 競技クイズ早押し・SRSトレーナー</title>
   <style>
     /* ============================================================
@@ -1001,6 +1002,7 @@
     不具合・要望は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> へ
     <span style="margin:0 6px;">|</span>
     <button type="button" id="openChangelogBtn">更新履歴</button>
+    <div style="margin-top:6px;">作：sylow</div>
   </footer>
 
   <!-- Changelog Modal -->
@@ -1153,12 +1155,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.7.3';
+      const APP_VERSION = '1.7.4';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.7.4', date: '2026-12-04', items: [
+          ['add', '画面下に作者名（sylow）を表示']
+        ] },
         { v: '1.7.3', date: '2026-12-03', items: [
           ['fix', '音声つきのとき、文字が声より少し遅れて表示され、早押しのスラッシュが実際に聞いた位置より手前に付く問題を修正']
         ] },
