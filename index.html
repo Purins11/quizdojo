@@ -1155,12 +1155,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.7.5';
+      const APP_VERSION = '1.7.6';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.7.6', date: '2026-12-04', items: [
+          ['fix', '声の一覧に同じ名前（Kyoko など）が2つ並んで見分けられない問題を修正。「標準」「高品質」などを付けて表示します']
+        ] },
         { v: '1.7.5', date: '2026-12-04', items: [
           ['improve', '標準の読み上げ音声を Kyoko に（iPhone / iPad / Mac）。自分で声を選んでいる場合はそのまま。声は「設定」の「音声」で変えられます']
         ] },
@@ -1569,6 +1572,31 @@
 
       // 標準の声の選び方: Kyoko（iPhone / iPad / Mac）を最優先。なければ他の標準的な日本語音声。
       // 効果音のような変わり種の声（Eddy など）は、他に選択肢がある限り標準にしない。
+      // 同じ名前の声が複数あるとき（iPhoneでは Kyoko の標準版と高品質版など）に見分けるための品質ラベル
+      function voiceQuality(v) {
+        const t = `${v.name || ''} ${v.voiceURI || ''}`;
+        if (/premium|プレミアム/i.test(t)) return 'プレミアム';
+        if (/enhanced|拡張/i.test(t)) return '高品質';
+        if (/compact/i.test(t)) return '標準';
+        return '';
+      }
+
+      // 一覧に出す名前。同名の声が複数ある場合だけ、品質や番号を付けて区別する
+      function buildVoiceLabels(list) {
+        const count = {};
+        list.forEach(v => { count[v.name] = (count[v.name] || 0) + 1; });
+        const used = {};
+        return list.map(v => {
+          let label = v.name;
+          if (count[v.name] > 1) {
+            const q = voiceQuality(v);
+            if (q && !new RegExp(q).test(v.name)) label = `${v.name}（${q}）`;
+          }
+          used[label] = (used[label] || 0) + 1;
+          return used[label] > 1 ? `${label} ${used[label]}` : label;
+        });
+      }
+
       function pickDefaultVoice(list) {
         if (!list.length) return null;
         const rank = v => {
@@ -1578,8 +1606,9 @@
           else if (/o-?ren|hattori/i.test(n)) score = 10;
           else if (/google\s*日本語|google.*japanese/i.test(n)) score = 20;
           else if (/eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i.test(n)) score = 200;
-          if (/premium|プレミアム/i.test(n)) score -= 2;
-          else if (/enhanced|拡張/i.test(n)) score -= 1;
+          const q = voiceQuality(v);
+          if (q === 'プレミアム') score -= 2;
+          else if (q === '高品質') score -= 1;
           return score;
         };
         return list.map((v, i) => ({ v, i, r: rank(v) })).sort((a, b) => a.r - b.r || a.i - b.i)[0].v;
@@ -1780,7 +1809,7 @@
         const jp = availableVoices.filter(v => /^ja/i.test(v.lang));
         const list = jp.length ? jp : availableVoices;
         sel.innerHTML = list.length
-          ? list.map(v => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)}</option>`).join('')
+          ? (labels => list.map((v, i) => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(labels[i])}</option>`).join(''))(buildVoiceLabels(list))
           : `<option value="">ブラウザ既定の音声</option>`;
         if (!list.length) return;
         const preferred = pickDefaultVoice(list);
