@@ -1139,7 +1139,7 @@
       <div class="modal-body">
         <div id="feedbackOptions" style="display:flex; flex-direction:column; gap:10px;"></div>
         <div style="font-size:12px; color:var(--text-secondary); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px;">
-          ⚠️ 投稿内容は公開されます。<strong>市販・購入した問題集の問題文や解答は貼り付けないでください。</strong>ブラウザ名などの動作環境だけが下書きに自動入力されます（問題データ・学習履歴は送信されません）。
+          ⚠️ <strong>市販・購入した問題集の問題文や解答は書かないでください。</strong>GitHubへの投稿は誰でも見られる形で公開されます（フォームの内容は公開されません）。
         </div>
       </div>
     </div>
@@ -1157,7 +1157,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.8.0';
+      const APP_VERSION = '1.8.1';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1199,6 +1199,9 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.8.1', date: '2026-12-04', items: [
+          ['add', '💬 フィードバックに、GitHubアカウントなしで送れるフォームを追加（匿名OK）']
+        ] },
         { v: '1.8.0', date: '2026-12-04', items: [
           ['add', '最初の画面に「サンプル問題で試す」を追加。手元に問題集がなくても、30問ですぐ試せます（不要になったら「問題集」から削除できます）']
         ] },
@@ -1295,7 +1298,7 @@
       //                独自ドメイン等でうまくいかない場合は 'ユーザー名/リポジトリ名' を書く。
       // FEEDBACK_FORM_URL: GitHubアカウントを持たない人向けのフォーム (Googleフォーム等) のURL。空なら非表示。
       const FEEDBACK_REPO = '';
-      const FEEDBACK_FORM_URL = '';
+      const FEEDBACK_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfdk9S6q_4cZkVGdJi7QsN7lBfBvjr0cN1JfOdghhksBJJ27A/viewform';
 
       const DEFAULT_MODE_SETTINGS = {
         basic: { indepSpeedMs: 140, ttsRate: 1.00 },
@@ -2877,13 +2880,13 @@
         const repoUrl = getFeedbackRepoUrl();
         const opt = (href, icon, title, sub) => `<a class="feedback-option" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="feedback-option-icon">${icon}</span><span><span class="feedback-option-title">${title}</span><span class="feedback-option-sub">${sub}</span></span></a>`;
         let html = '';
-        if (repoUrl) {
-          html += opt(buildIssueUrl(repoUrl, 'bug'), '🐞', 'バグを報告する', 'GitHub Issue を作成（GitHubアカウントが必要）');
-          html += opt(buildIssueUrl(repoUrl, 'idea'), '💡', '要望・コメントを送る', '機能のアイデアや感想を GitHub Issue で');
-          html += opt(`${repoUrl}/issues`, '📋', 'これまでの報告を見る', '既知の不具合・対応状況を確認');
-        }
         if (FEEDBACK_FORM_URL) {
-          html += opt(FEEDBACK_FORM_URL, '✉️', 'フォームから送る', 'GitHubアカウントなしで送信できます');
+          html += opt(FEEDBACK_FORM_URL, '✉️', 'フォームで送る（おすすめ）', '匿名OK・1〜2分。感想、不具合、欲しい機能をどうぞ');
+        }
+        if (repoUrl) {
+          html += opt(buildIssueUrl(repoUrl, 'bug'), '🐞', 'GitHubでバグを報告する', 'GitHubアカウントが必要。内容は公開されます');
+          html += opt(buildIssueUrl(repoUrl, 'idea'), '💡', 'GitHubで要望を送る', 'GitHubアカウントが必要。内容は公開されます');
+          html += opt(`${repoUrl}/issues`, '📋', 'これまでの報告を見る', '既知の不具合・対応状況を確認');
         }
         if (!html) {
           html = `<div style="font-size:13px; color:var(--text-secondary);">フィードバック窓口は、このページを GitHub Pages で公開すると自動で有効になります。</div>`;
