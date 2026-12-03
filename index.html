@@ -678,7 +678,7 @@
     .settings-note { margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
     .settings-group .tuner-grid { margin-bottom: 10px; }
     .reveal-text { user-select: none; -webkit-user-select: none; }
-    .reveal-text .rc { opacity: 0; transition: opacity 0.18s ease-out; }
+    .reveal-text .rc { opacity: 0; transition: opacity 0.1s ease-out; }
     .reveal-text .rc.on { opacity: 1; }
     .reveal-text .rc.cur { position: relative; }
     .reveal-text .rc.cur::after {
@@ -1153,12 +1153,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.7.2';
+      const APP_VERSION = '1.7.3';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.7.3', date: '2026-12-03', items: [
+          ['fix', '音声つきのとき、文字が声より少し遅れて表示され、早押しのスラッシュが実際に聞いた位置より手前に付く問題を修正']
+        ] },
         { v: '1.7.2', date: '2026-12-03', items: [
           ['remove', '問題文の上の進行バーを削除（問題文を見やすくするため）'],
           ['improve', '新しく使い始める人の標準の読み上げ速度を1.0倍に。すでに使っている人の速さは変わりません（「設定」の「音声」で変えられます）']
@@ -1670,6 +1673,9 @@
               if (syncEngine.cumMora[mid] <= targetMora) lo = mid;
               else hi = mid - 1;
             }
+            // lo は「読み終わった文字数」。いま読んでいる最中の文字も表示に含める
+            // （声がその文字を言い始めた時点で見せる。読み終わるまで待つと、文字が声より1文字ぶん遅れる）
+            if (targetMora > 0 && lo < syncEngine.spokenText.length) lo += 1;
             displayIdx = lo <= 0 ? 0 : (lo >= syncEngine.spokenToDisplay.length ? syncEngine.displayText.length : syncEngine.spokenToDisplay[lo - 1]);
           } else {
             const msPerChar = Number(curMode.indepSpeedMs) || 140;
