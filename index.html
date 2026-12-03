@@ -1128,12 +1128,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.3';
+      const APP_VERSION = '1.6.4';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.4', date: '2026-12-03', items: [
+          ['fix', '音声つきのとき、文字が音声より先に進んでしまうことがあるのを修正（声の速さをその場で測って合わせます）']
+        ] },
         { v: '1.6.3', date: '2026-12-03', items: [
           ['fix', '設定の「読み上げ速度」で、目盛りの「1.00x」がつまみの位置とずれていたのを修正']
         ] },
@@ -1511,7 +1514,7 @@
       function updateVoiceCalibration(actualMs, totalMora, rate) {
         if (actualMs < 800 || totalMora < 5) return;
         const measured = (actualMs * rate) / totalMora;
-        if (measured < 65 || measured > 290) return;
+        if (measured < 65 || measured > 420) return;
         const v = getSelectedVoice();
         const key = v ? v.voiceURI : 'default';
         const prev = state.settings.voiceCalibration[key] || 145;
@@ -1534,7 +1537,7 @@
         const { cum, totalMora } = buildCumulativeMoraWeights(spokenText);
         const ms = getActiveModeSettings();
 
-        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0;
+        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0; syncEngine.liveMsPerMora = 0;
         syncEngine.onBoundaryFired = false; syncEngine.boundarySpokenIdx = 0; syncEngine.boundaryTime = 0;
         syncEngine.spokenText = spokenText; syncEngine.displayText = displayText; syncEngine.spokenToDisplay = spokenToDisplay;
         syncEngine.cumMora = cum; syncEngine.totalMora = totalMora;
@@ -1563,7 +1566,7 @@
           let displayIdx = 0;
           if (syncEngine.useSpeech) {
             const rate = Number(curMode.ttsRate) || 1.0;
-            const msPerMora = getCalibratedMsPerMora() / rate;
+            const msPerMora = (syncEngine.liveMsPerMora || getCalibratedMsPerMora()) / rate;
             let targetMora = 0;
             if (syncEngine.onBoundaryFired) {
               const baseMora = syncEngine.cumMora[Math.min(syncEngine.boundarySpokenIdx, syncEngine.spokenText.length)];
@@ -1615,6 +1618,19 @@
               syncEngine.onBoundaryFired = true;
               syncEngine.boundarySpokenIdx = Math.min(ev.charIndex, syncEngine.spokenText.length);
               syncEngine.boundaryTime = performance.now();
+              // 実際の声の速さをその場で測り、文字の進む速さを合わせる（途中で早押ししても次回に活かす）
+              const moraSoFar = syncEngine.cumMora[syncEngine.boundarySpokenIdx];
+              const elapsed = syncEngine.boundaryTime - syncEngine.startTime;
+              if (moraSoFar >= 5 && elapsed > 500) {
+                const measured = (elapsed * utter.rate) / moraSoFar;
+                if (measured >= 65 && measured <= 420) {
+                  syncEngine.liveMsPerMora = syncEngine.liveMsPerMora ? syncEngine.liveMsPerMora * 0.5 + measured * 0.5 : measured;
+                  if (moraSoFar >= 12) {
+                    const v = getSelectedVoice();
+                    state.settings.voiceCalibration[v ? v.voiceURI : 'default'] = Math.round(syncEngine.liveMsPerMora);
+                  }
+                }
+              }
               document.getElementById('boundaryActiveBadge')?.classList.remove('hidden');
             }
           };
