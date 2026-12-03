@@ -655,6 +655,12 @@
     .onboarding-desc { font-size: 14px; margin-bottom: 8px; }
     .onboard-drop { max-width: 420px; padding: 16px; }
     .onboarding-privacy { margin: 10px 0 0; font-size: 12px; color: var(--text-muted); }
+    .onboarding-browser-note {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--text-secondary); padding: 10px 14px;
+      border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
+    }
+    .onboarding-browser-note span span { display: inline-block; }
     .onboarding-details { font-size: 12.5px; color: var(--text-secondary); max-width: 460px; }
     .onboarding-details summary { cursor: pointer; color: var(--text-muted); }
     .onboarding-details div { margin-top: 6px; text-align: left; line-height: 1.7; }
@@ -792,6 +798,10 @@
       </div>
 
       <p class="onboarding-privacy">🔒 データはこのブラウザ内だけに保存されます</p>
+      <div class="onboarding-browser-note">
+        <span><span>LINEやDiscordの中ではなく、</span><span>SafariやChromeで開いてください</span></span>
+        <button type="button" class="btn btn-xs" id="copyAppLinkBtn">リンクをコピー</button>
+      </div>
 
       <details class="onboarding-details">
         <summary>対応しているファイル形式</summary>
@@ -1143,12 +1153,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.7.0';
+      const APP_VERSION = '1.7.1';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.7.1', date: '2026-12-03', items: [
+          ['add', '最初の画面に「SafariやChromeで開いてください」の案内と、リンクをコピーするボタンを追加（LINEやDiscordの中で開くと保存場所が別になるため）']
+        ] },
         { v: '1.7.0', date: '2026-12-03', items: [
           ['add', 'LINEの中のブラウザで開いたとき、SafariやChromeで開き直す案内を表示するように（LINE内で読み込んだ問題集は、他のブラウザに引き継がれないため）']
         ] },
@@ -2818,6 +2831,15 @@
         document.getElementById('openChangelogBtn').addEventListener('click', openChangelogModal);
         document.getElementById('closeChangelogBtn').addEventListener('click', closeChangelogModal);
         document.getElementById('changelogModal').addEventListener('click', e => { if (e.target.id === 'changelogModal') closeChangelogModal(); });
+        document.getElementById('copyAppLinkBtn').addEventListener('click', async () => {
+          const link = location.origin + location.pathname;
+          try {
+            await navigator.clipboard.writeText(link);
+            showToast('リンクをコピーしました。SafariやChromeに貼り付けて開いてください', 'success');
+          } catch (_) {
+            window.prompt('このリンクをコピーして、SafariやChromeで開いてください', link);
+          }
+        });
         document.getElementById('openFeedbackBtn').addEventListener('click', openFeedbackModal);
         document.getElementById('footerFeedbackBtn').addEventListener('click', openFeedbackModal);
         document.getElementById('closeFeedbackBtn').addEventListener('click', closeFeedbackModal);
