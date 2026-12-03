@@ -685,6 +685,10 @@
     }
     .import-action-bar .btn { padding: 13px 14px; font-size: 14px; }
     .import-action-bar .btn-primary { flex: 1; font-size: 15px; font-weight: 900; }
+    .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+    .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
+    .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
+    .judge-btn .srs-btn-sub { font-family: var(--font-sans); font-size: 12px; }
     @media (hover: none) {
       .onboard-drop { display: none; }
       .kbd-hint-bar, .buzzer-btn .kbd, .srs-btn .kbd { display: none; }
@@ -888,7 +892,7 @@
         <span class="kbd-hint-item"><span class="kbd">Space</span> 開始 / 早押し</span>
         <span class="kbd-hint-item"><span class="kbd">Enter</span> 解答表示</span>
         <span class="kbd-hint-item"><span class="kbd">S</span> 読点ステップ送り</span>
-        <span class="kbd-hint-item"><span class="kbd">1</span> 誤答 <span class="kbd">2</span> 遅押し <span class="kbd">3</span> 正解 <span class="kbd">4</span> 即押し完璧</span>
+        <span class="kbd-hint-item"><span class="kbd">1</span> 不正解 <span class="kbd">2</span> 正解</span>
       </div>
     </section>
 
@@ -1099,7 +1103,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.1.2';
+      const APP_VERSION = '1.2.0';
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -2094,6 +2098,27 @@
         state.bz.phase = 'revealed'; renderBuzzerStage();
       }
 
+      // 正解したときの復習間隔は、押した位置から自動で決める:
+      //   理想スラッシュ以前（未設定なら問題文の前半）で押した → 速押し (4)
+      //   ほぼ読み切ってから押した                           → 読み切り (2)
+      //   それ以外                                           → 正解 (3)
+      const FAST_BUZZ_PCT = 50, READ_OUT_PCT = 95;
+      function autoCorrectRating(prog, buzzIdx, totalLen) {
+        const pct = (buzzIdx / Math.max(1, totalLen)) * 100;
+        const idealIdx = resolveIdealIdx(prog, totalLen);
+        if (idealIdx ? buzzIdx <= idealIdx : pct <= FAST_BUZZ_PCT) return { rating: 4, tag: '速押し' };
+        if (pct >= READ_OUT_PCT) return { rating: 2, tag: '読み切り' };
+        return { rating: 3, tag: '正解' };
+      }
+
+      function judgeBuzzerQuestion(isCorrect) {
+        const q = getCurrentBuzzerQ();
+        if (!q || state.bz.phase !== 'revealed') return;
+        if (!isCorrect) { rateBuzzerQuestion(1); return; }
+        const totalLen = Math.max(1, getDisplayQuestion(q.q).length);
+        rateBuzzerQuestion(autoCorrectRating(getProgress(q.id), state.bz.buzzIdx, totalLen).rating);
+      }
+
       function rateBuzzerQuestion(rating) {
         const q = getCurrentBuzzerQ();
         if (!q || state.bz.phase !== 'revealed') return;
@@ -2216,7 +2241,8 @@
         } else if (state.bz.phase === 'buzzed') {
           actionHtml = `<button type="button" class="buzzer-btn secondary-action" id="bzRevealBtn">解答を見る <span class="kbd">Enter</span></button>`;
         } else if (state.bz.phase === 'revealed') {
-          const p1 = previewSRS(prog, 1), p2 = previewSRS(prog, 2), p3 = previewSRS(prog, 3), p4 = previewSRS(prog, 4);
+          const auto = autoCorrectRating(prog, state.bz.buzzIdx, totalLen);
+          const p1 = previewSRS(prog, 1), pOk = previewSRS(prog, auto.rating);
           actionHtml = `
             <div class="answer-panel">
               <div class="answer-head">
@@ -2227,15 +2253,13 @@
                 <span>今回の押し位置: <strong class="mono">${buzzPct}% (${state.bz.buzzIdx}/${totalLen}字)</strong></span>
               </div>
               ${renderFormattedNotes(q.note)}
+              <div class="srs-grid judge-grid">
+                <button type="button" class="srs-btn srs-again judge-btn" data-judge="ng"><span class="srs-btn-title"><span class="kbd">1</span> ✕ 不正解</span><span class="srs-btn-sub">${p1.label}</span></button>
+                <button type="button" class="srs-btn srs-perfect judge-btn" data-judge="ok"><span class="srs-btn-title"><span class="kbd">2</span> ◯ 正解</span><span class="srs-btn-sub">${auto.tag}・${pOk.label}</span></button>
+              </div>
               <div class="memo-box">
                 <div class="memo-box-head"><span>📝 マイ記憶フック・解説メモ</span><span style="font-size:11px; color:var(--text-muted);" id="bzMemoSavedStatus">自動保存</span></div>
                 <textarea class="memo-textarea" id="bzMemoInput" placeholder="語呂合わせ・関連知識・確定ワードをメモ...">${escapeHtml(prog.memo || '')}</textarea>
-              </div>
-              <div class="srs-grid">
-                <button type="button" class="srs-btn srs-again" data-rate="1"><span class="srs-btn-title"><span class="kbd">1</span> 誤答/知らない</span><span class="srs-btn-sub">${p1.label}</span></button>
-                <button type="button" class="srs-btn srs-hard" data-rate="2"><span class="srs-btn-title"><span class="kbd">2</span> 遅押し/不安</span><span class="srs-btn-sub">${p2.label}</span></button>
-                <button type="button" class="srs-btn srs-good" data-rate="3"><span class="srs-btn-title"><span class="kbd">3</span> 正解</span><span class="srs-btn-sub">${p3.label}</span></button>
-                <button type="button" class="srs-btn srs-perfect" data-rate="4"><span class="srs-btn-title"><span class="kbd">4</span> 即押し完璧</span><span class="srs-btn-sub">${p4.label}</span></button>
               </div>
             </div>`;
         }
@@ -2282,7 +2306,7 @@
         document.getElementById('bzSlashableText')?.addEventListener('click', e => {
           const t = e.target.closest('.char-clickable'); if (t) setIdealSlash(q.id, Number(t.dataset.charIdx), totalLen);
         });
-        container.querySelectorAll('.srs-btn').forEach(btn => btn.addEventListener('click', () => rateBuzzerQuestion(Number(btn.dataset.rate))));
+        container.querySelectorAll('[data-judge]').forEach(btn => btn.addEventListener('click', () => judgeBuzzerQuestion(btn.dataset.judge === 'ok')));
       }
 
       function launchCustomBuzzerQueue(ids, label) {
@@ -2634,8 +2658,8 @@
             else if (state.bz.phase === 'buzzed') revealBuzzerAnswer();
           } else if (e.key === 'Enter' && state.bz.phase === 'buzzed') {
             e.preventDefault(); revealBuzzerAnswer();
-          } else if (state.bz.phase === 'revealed' && ['1', '2', '3', '4'].includes(key)) {
-            e.preventDefault(); rateBuzzerQuestion(Number(key));
+          } else if (state.bz.phase === 'revealed' && ['1', '2'].includes(key)) {
+            e.preventDefault(); judgeBuzzerQuestion(key === '2');
           } else if (key === 's' && getActiveModeSettings().clauseStep && state.bz.phase === 'reading') {
             e.preventDefault(); stepNextClause();
           }
