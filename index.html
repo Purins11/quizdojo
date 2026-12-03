@@ -698,6 +698,10 @@
     /* 1.00x は 0.70〜2.00 の範囲の約23%の位置。つまみの真下に来るように置く */
     .rate-labels { position: relative; }
     .rate-labels .rate-mid { position: absolute; left: calc(10px + (100% - 20px) * 0.2308); transform: translateX(-50%); }
+    .calib-box {
+      margin: 16px auto 0; max-width: 360px; padding: 12px 14px; border: 1px dashed var(--accent-border);
+      border-radius: var(--radius-md); font-size: 12.5px; display: flex; flex-direction: column; gap: 10px; align-items: center;
+    }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -1128,12 +1132,16 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.7';
+      const APP_VERSION = '1.6.8';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.8', date: '2026-12-03', items: [
+          ['fix', 'iPhone / iPad で、音声つきのとき文字が音声よりかなり速く進む不具合を修正'],
+          ['add', '出題前の画面に「声の速さを測る」ボタンを追加。一度測ると、その端末の音声に文字表示がそろいます']
+        ] },
         { v: '1.6.7', date: '2026-12-03', items: [
           ['fix', '音声つきのとき、文字の進む速さが途中で変わって音声とずれる不具合を修正。文字は一定の速さで進むようになりました'],
           ['improve', '設定の「同期テスト」を最後まで流すと、その端末の声の速さを測って文字表示を合わせます（読み上げ速度を変えたらもう一度）']
@@ -1528,8 +1536,23 @@
         return `${v ? v.voiceURI : 'default'}@${Number(rate).toFixed(2)}`;
       }
 
+      const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
       function getCalibratedMsPerMora(rate) {
-        return state.settings.voiceCalibration[voiceCalibrationKey(rate)] || Math.round(130 / rate);
+        const cal = state.settings.voiceCalibration;
+        const key = voiceCalibrationKey(rate);
+        if (cal[key]) return cal[key];
+        // 同じ声を別の読み上げ速度で測ってあれば、いちばん近い速度の実測値から換算する
+        const prefix = key.slice(0, key.lastIndexOf('@') + 1);
+        let best = null;
+        for (const k in cal) {
+          if (!k.startsWith(prefix)) continue;
+          const r0 = Number(k.slice(prefix.length));
+          if (r0 > 0 && cal[k] && (!best || Math.abs(r0 - rate) < Math.abs(best.r - rate))) best = { r: r0, m: cal[k] };
+        }
+        if (best) return Math.round(best.m * best.r / rate);
+        // 未測定のときの見積もり。iPhone / iPad の声は同じ設定でもゆっくり読むので遅めに見積もる
+        return Math.round((IS_IOS ? 170 : 130) / rate);
       }
 
       function hasVoiceCalibration(rate) {
@@ -2288,7 +2311,9 @@
 
         let qBoxHtml = '';
         if (state.bz.phase === 'idle') {
-          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div><span class="kbd">Space</span> または下のボタンで出題開始</div></div>`;
+          const voiceOn = 'speechSynthesis' in window && state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
+          const needCalib = voiceOn && !hasVoiceCalibration(Number(ms.ttsRate) || 0.85);
+          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div>下のボタンで出題開始</div>${needCalib ? `<div class="calib-box"><div>この端末の声の速さをまだ測っていません。測ると、文字と音声がそろいます。</div><button type="button" class="btn btn-soft btn-sm" id="bzCalibBtn">声の速さを測る（約6秒）</button></div>` : ''}</div>`;
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
           qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="blind-indicator"><div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><div style="font-weight:800;">ブラインド聴覚モード再生中…</div></div>`
@@ -2358,6 +2383,19 @@
           ${actionHtml}`;
 
         document.getElementById('bzStartBtn')?.addEventListener('click', startReadingBuzzer);
+        document.getElementById('bzCalibBtn')?.addEventListener('click', e => {
+          const btn = e.currentTarget;
+          btn.disabled = true; btn.textContent = '測定中…（テスト音声が流れます）';
+          startSyncEngine(GENERIC_SYNC_TEST_PHRASE, {
+            useSpeech: true,
+            onProgress: () => {},
+            onComplete: () => {
+              const r = Number(getActiveModeSettings().ttsRate) || 0.85;
+              showToast(hasVoiceCalibration(r) ? '声の速さを測定しました' : '測定できませんでした。音声が出ているか確認してください', hasVoiceCalibration(r) ? 'success' : 'error');
+              if (state.bz.phase === 'idle') renderBuzzerStage();
+            }
+          });
+        });
         document.getElementById('bzBuzzBtn')?.addEventListener('click', triggerBuzz);
         document.getElementById('bzRevealBtn')?.addEventListener('click', revealBuzzerAnswer);
         document.getElementById('bzReplayBtn').addEventListener('click', () => {
