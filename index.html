@@ -1041,19 +1041,19 @@
             <div class="tuner-item">
               <div class="tuner-item-head">
                 <span>読み上げ速度 (Rate)</span>
-                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.15x</span>
+                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.00x</span>
               </div>
-              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.15" />
+              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.00" />
               <div class="tuner-slider-labels"><span>0.70x</span><span>1.00x</span><span>2.00x</span></div>
             </div>
 
             <div class="tuner-item">
               <div class="tuner-item-head">
                 <span>文字表示速度 (音声OFF時)</span>
-                <span class="mono" id="indepSpeedLabel" style="color:var(--accent);">75ms/字</span>
+                <span class="mono" id="indepSpeedLabel" style="color:var(--accent);">140ms/字</span>
               </div>
-              <input type="range" id="indepSpeedSlider" class="range-slider" min="40" max="160" step="5" value="75" />
-              <div class="tuner-slider-labels"><span>40ms 高速</span><span>75ms</span><span>160ms</span></div>
+              <input type="range" id="indepSpeedSlider" class="range-slider" min="60" max="240" step="5" value="140" />
+              <div class="tuner-slider-labels"><span>60ms 速い</span><span>150ms</span><span>240ms ゆっくり</span></div>
             </div>
 
             <div class="tuner-item">
@@ -1125,12 +1125,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.1';
+      const APP_VERSION = '1.6.2';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.2', date: '2026-12-03', items: [
+          ['improve', '標準の速さをゆっくりめに変更（読み上げ 1.15倍 → 1.0倍、文字表示 75 → 140ms/字）。速さは「設定」の「音声」で変えられます']
+        ] },
         { v: '1.6.1', date: '2026-12-03', items: [
           ['fix', '早押ししたとき・解答を表示したときに、問題文の行がずれて動くことがある不具合を修正'],
           ['improve', '音声つきのとき、文字がまとめて飛んで表示されにくいように調整']
@@ -1178,8 +1181,8 @@
       const FEEDBACK_FORM_URL = '';
 
       const DEFAULT_MODE_SETTINGS = {
-        basic: { indepSpeedMs: 75, ttsRate: 1.15 },
-        hard:  { indepSpeedMs: 92, ttsRate: 1.00 }
+        basic: { indepSpeedMs: 140, ttsRate: 1.00 },
+        hard:  { indepSpeedMs: 150, ttsRate: 1.00 }
       };
 
       const state = {
@@ -1198,6 +1201,7 @@
           displayMode: 'normal',
           hideFurigana: false,
           sound: true,
+          speedDefaults: 2, // 標準の速さの世代（1 = 旧: 1.15x・75ms/字）
           hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
           basic: { ...DEFAULT_MODE_SETTINGS.basic },
           hard:  { ...DEFAULT_MODE_SETTINGS.hard }
@@ -1439,8 +1443,20 @@
           }
           // 以前のバージョンのデータ: 難問に分類されたセットがあれば難問モードをオンにする
           if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = state.questions.some(q => q.category === 'hard');
+          migrateSpeedDefaults(data.settings);
           rebuildIndexes();
         } catch (_) {}
+      }
+
+      // 以前の標準値（1.15x・75ms/字 など）のまま使っている場合だけ、新しい標準の速さに置き換える。
+      // 自分で速さを変えていた場合はそのまま残す。
+      function migrateSpeedDefaults(savedSettings) {
+        if (((savedSettings || {}).speedDefaults || 1) >= 2) return;
+        const b = state.settings.basic, h = state.settings.hard;
+        if (b.ttsRate === 1.15) b.ttsRate = DEFAULT_MODE_SETTINGS.basic.ttsRate;
+        if (b.indepSpeedMs === 75) b.indepSpeedMs = DEFAULT_MODE_SETTINGS.basic.indepSpeedMs;
+        if (h.indepSpeedMs === 92) h.indepSpeedMs = DEFAULT_MODE_SETTINGS.hard.indepSpeedMs;
+        state.settings.speedDefaults = 2;
       }
 
       function getProgress(id) {
@@ -1540,7 +1556,7 @@
 
           let displayIdx = 0;
           if (syncEngine.useSpeech) {
-            const rate = Number(curMode.ttsRate) || 1.15;
+            const rate = Number(curMode.ttsRate) || 1.0;
             const msPerMora = getCalibratedMsPerMora() / rate;
             let targetMora = 0;
             if (syncEngine.onBoundaryFired) {
@@ -1563,7 +1579,7 @@
             }
             displayIdx = lo <= 0 ? 0 : (lo >= syncEngine.spokenToDisplay.length ? syncEngine.displayText.length : syncEngine.spokenToDisplay[lo - 1]);
           } else {
-            const msPerChar = Number(curMode.indepSpeedMs) || 75;
+            const msPerChar = Number(curMode.indepSpeedMs) || 140;
             displayIdx = Math.min(syncEngine.displayText.length, Math.max(0, Math.floor(elapsedMs / msPerChar)));
           }
 
@@ -1581,7 +1597,7 @@
           if (syncEngine.onStateChange) syncEngine.onStateChange('waiting', '音声待機中…');
           const utter = new SpeechSynthesisUtterance(spokenText);
           utter.lang = 'ja-JP';
-          utter.rate = Number(ms.ttsRate) || 1.15;
+          utter.rate = Number(ms.ttsRate) || 1.0;
           const voice = getSelectedVoice();
           if (voice) utter.voice = voice;
 
@@ -2083,7 +2099,7 @@
         stopSyncEngine(true);
         const utter = new SpeechSynthesisUtterance(buildSpeechAndDisplayMap(rawQ).spokenText);
         utter.lang = 'ja-JP';
-        utter.rate = Number(getActiveModeSettings().ttsRate) || 1.15;
+        utter.rate = Number(getActiveModeSettings().ttsRate) || 1.0;
         const voice = getSelectedVoice();
         if (voice) utter.voice = voice;
         window.speechSynthesis.speak(utter);
@@ -2537,6 +2553,7 @@
         state.questions = data.questions; state.progress = data.progress || {}; state.reverseProgress = data.reverseProgress || {};
         if (data.settings) state.settings = { ...state.settings, ...data.settings };
         if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = data.questions.some(q => q.category === 'hard');
+        migrateSpeedDefaults(data.settings);
         pendingRestore = null; renderRestoreConfirm();
         rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
         showToast(`復元完了 (${state.questions.length}問)`, 'success');
