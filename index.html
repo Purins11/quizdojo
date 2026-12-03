@@ -671,6 +671,15 @@
     .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .settings-note { margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
     .settings-group .tuner-grid { margin-bottom: 10px; }
+    .reveal-text { user-select: none; -webkit-user-select: none; }
+    .reveal-text .rc { opacity: 0; transition: opacity 0.18s ease-out; }
+    .reveal-text .rc.on { opacity: 1; }
+    .reveal-text .rc.cur { position: relative; }
+    .reveal-text .rc.cur::after {
+      content: ''; position: absolute; left: 100%; top: 0.42em; margin-left: 2px;
+      width: 3px; height: 1.15em; background: var(--accent); animation: blink 0.7s infinite;
+    }
+    .progress-fill { transition: width 0.12s linear; }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -680,7 +689,8 @@
       .kbd-hint-bar, .buzzer-btn .kbd, .srs-btn .kbd { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .reading-cursor, .wave-bar { animation: none; }
+      .reading-cursor, .wave-bar, .reveal-text .rc.cur::after { animation: none; }
+      .reveal-text .rc { transition: none; }
       .buzzer-btn, .onboarding-cta { transition: none; }
     }
   </style>
@@ -1084,7 +1094,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.4.0';
+      const APP_VERSION = '1.5.0';
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1429,7 +1439,7 @@
         const { cum, totalMora } = buildCumulativeMoraWeights(spokenText);
         const ms = getActiveModeSettings();
 
-        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false;
+        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0;
         syncEngine.onBoundaryFired = false; syncEngine.boundarySpokenIdx = 0; syncEngine.boundaryTime = 0;
         syncEngine.spokenText = spokenText; syncEngine.displayText = displayText; syncEngine.spokenToDisplay = spokenToDisplay;
         syncEngine.cumMora = cum; syncEngine.totalMora = totalMora;
@@ -1477,6 +1487,7 @@
             displayIdx = Math.min(syncEngine.displayText.length, Math.max(0, Math.floor(elapsedMs / msPerChar)));
           }
 
+          if (displayIdx < syncEngine.lastIdx) displayIdx = syncEngine.lastIdx; else syncEngine.lastIdx = displayIdx;
           if (syncEngine.onProgress) syncEngine.onProgress(displayIdx, syncEngine.displayText);
           if (displayIdx >= syncEngine.displayText.length && !syncEngine.useSpeech) {
             syncEngine.running = false;
@@ -1975,7 +1986,7 @@
             if (cnt) cnt.textContent = `${displayIdx} / ${displayText.length}字 (${pct}%)`;
             if (state.settings.displayMode !== 'blind') {
               const el = document.getElementById('bzLiveText');
-              if (el) el.innerHTML = `${escapeHtml(displayText.slice(0, displayIdx))}<span class="reading-cursor"></span>`;
+              if (el) revealChars(el, displayIdx);
             }
           },
           onComplete: len => {
@@ -2067,6 +2078,33 @@
         renderBuzzerStage();
       }
 
+      // 読み上げ中の問題文: 最初から全文を配置しておき（未表示の文字は透明）、
+      // 1文字ずつフェードインさせる。行の折り返しや位置が途中で動かないので滑らかに見える。
+      function renderRevealSpans(displayStr, shownCount, withBuzzSlash) {
+        let html = '';
+        for (let i = 0; i < displayStr.length; i++) {
+          const code = displayStr.charCodeAt(i);
+          const isLowSurrogate = code >= 0xDC00 && code <= 0xDFFF;
+          const isHighSurrogate = code >= 0xD800 && code <= 0xDBFF;
+          const ch = isLowSurrogate ? '' : (isHighSurrogate ? displayStr.slice(i, i + 2) : displayStr[i]);
+          const cls = `rc${i < shownCount ? ' on' : ''}${(!withBuzzSlash && i === shownCount - 1) ? ' cur' : ''}`;
+          html += `<span class="${cls}">${escapeHtml(ch)}</span>`;
+          if (withBuzzSlash && i + 1 === shownCount) html += `<span class="slash-buzz">/</span>`;
+        }
+        return html;
+      }
+
+      function revealChars(el, idx) {
+        const kids = el.children;
+        const shown = Number(el.dataset.shown) || 0;
+        if (idx === shown) return;
+        for (let i = shown; i < idx && i < kids.length; i++) kids[i].classList.add('on');
+        for (let i = idx; i < shown && i < kids.length; i++) kids[i].classList.remove('on');
+        if (shown > 0 && kids[shown - 1]) kids[shown - 1].classList.remove('cur');
+        if (idx > 0 && kids[idx - 1]) kids[idx - 1].classList.add('cur');
+        el.dataset.shown = idx;
+      }
+
       function renderRevealedTextWithSlashes(displayStr, buzzIdx, idealIdx) {
         let html = '';
         for (let i = 0; i < displayStr.length; i++) {
@@ -2126,11 +2164,11 @@
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
           qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="blind-indicator"><div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><div style="font-weight:800;">ブラインド聴覚モード再生中…</div></div>`
-            : `<div class="question-text" id="bzLiveText">${escapeHtml(disp.slice(0, state.bz.revealIdx))}<span class="reading-cursor"></span></div>`;
+            : `<div class="question-text reveal-text" id="bzLiveText" data-shown="${state.bz.revealIdx}">${renderRevealSpans(disp, state.bz.revealIdx, false)}</div>`;
         } else if (state.bz.phase === 'buzzed') {
           qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="question-text"><span style="color:var(--accent); font-weight:800;">早押し停止！（${state.bz.buzzIdx}字 / ${buzzPct}%）</span></div>`
-            : `<div class="question-text">${escapeHtml(disp.slice(0, state.bz.buzzIdx))}<span class="slash-buzz">/</span></div>`;
+            : `<div class="question-text reveal-text">${renderRevealSpans(disp, state.bz.buzzIdx, true)}</div>`;
         } else if (state.bz.phase === 'revealed') {
           qBoxHtml = `
             <div class="question-text" id="bzSlashableText">${renderRevealedTextWithSlashes(disp, state.bz.buzzIdx, idealIdx)}</div>
