@@ -702,6 +702,11 @@
       margin: 16px auto 0; max-width: 360px; padding: 12px 14px; border: 1px dashed var(--accent-border);
       border-radius: var(--radius-md); font-size: 12.5px; display: flex; flex-direction: column; gap: 10px; align-items: center;
     }
+    .inapp-notice {
+      margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--amber-border); background: var(--amber-soft);
+      border-radius: var(--radius-md); font-size: 13px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+    }
+    .inapp-notice .inapp-sub { font-size: 12px; color: var(--text-secondary); }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -769,6 +774,12 @@
   </header>
 
   <main class="main-container">
+    <!-- LINEなどのアプリ内ブラウザで開いたときの案内 -->
+    <div id="inAppNotice" class="inapp-notice hidden">
+      <div><strong>LINEの中のブラウザで開いています。</strong>ここで読み込んだ問題集や記録は、SafariやChromeで開いたときには引き継がれません。音声が出ないこともあります。</div>
+      <a class="btn btn-primary btn-sm" id="inAppOpenLink" href="#">SafariやChromeで開く</a>
+      <div class="inapp-sub">開かないときは、画面のメニューから「ブラウザで開く」を選んでください。</div>
+    </div>
     <!-- Zero-Data Onboarding Screen (shown strictly when 0 questions exist) -->
     <section id="zeroOnboarding" class="card onboarding-card hidden">
       <h1 class="onboarding-title"><span>手持ちの問題集で</span><span>早押し練習</span></h1>
@@ -1132,12 +1143,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.9';
+      const APP_VERSION = '1.7.0';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.7.0', date: '2026-12-03', items: [
+          ['add', 'LINEの中のブラウザで開いたとき、SafariやChromeで開き直す案内を表示するように（LINE内で読み込んだ問題集は、他のブラウザに引き継がれないため）']
+        ] },
         { v: '1.6.9', date: '2026-12-03', items: [
           ['improve', '標準の読み上げ速度を0.9倍に調整（速さは「設定」の「音声」で変えられます）']
         ] },
@@ -2928,6 +2942,14 @@
           window.speechSynthesis.addEventListener('voiceschanged', populateVoices);
         }
         window.addEventListener('beforeunload', () => { stopSyncEngine(true); });
+      }
+
+      // LINEのアプリ内ブラウザは保存場所がSafari/Chromeと別になるので、外部ブラウザで開き直すよう案内する
+      if (/\bLine\//i.test(navigator.userAgent)) {
+        const url = new URL(location.href);
+        url.searchParams.set('openExternalBrowser', '1');
+        document.getElementById('inAppOpenLink').href = url.toString();
+        document.getElementById('inAppNotice').classList.remove('hidden');
       }
 
       loadState();
