@@ -680,6 +680,11 @@
       width: 3px; border-radius: 2px; background: var(--accent); animation: blink 0.7s infinite;
     }
     .progress-fill { transition: width 0.12s linear; }
+    .changelog-list { display: flex; flex-direction: column; gap: 16px; }
+    .changelog-entry { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .changelog-entry + .changelog-entry { border-top: 1px solid var(--border); padding-top: 14px; }
+    .changelog-head { display: flex; align-items: baseline; gap: 10px; font-size: 15px; }
+    .changelog-head span { font-size: 12px; color: var(--text-muted); }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -956,7 +961,23 @@
 
   <footer class="app-footer">
     不具合・要望は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> へ
+    <span style="margin:0 6px;">|</span>
+    <button type="button" id="openChangelogBtn">更新履歴</button>
   </footer>
+
+  <!-- Changelog Modal -->
+  <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
+    <div class="modal-panel" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="changelogModalTitle">更新履歴</h2>
+        <button type="button" class="btn btn-sm" id="closeChangelogBtn">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <p class="settings-note" style="margin:0;">表示が古いままのときは、ページを再読み込みしてください。</p>
+        <div id="changelogList" class="changelog-list"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
@@ -1094,7 +1115,45 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.5.1';
+      const APP_VERSION = '1.6.0';
+
+      // ---- 更新履歴 ---------------------------------------------------
+      // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
+      // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
+      const CHANGELOG = [
+        { v: '1.6.0', date: '2026-12-03', items: [
+          ['add', '更新履歴を追加（画面下の「更新履歴」から開けます）']
+        ] },
+        { v: '1.5.1', date: '2026-12-03', items: [
+          ['fix', '読み上げ中、文字の後ろの縦線（カーソル）が文字からずれて表示されることがある不具合を修正']
+        ] },
+        { v: '1.5.0', date: '2026-12-03', items: [
+          ['improve', '問題文の表示を滑らかに。読み上げ中に行の位置が動かなくなりました']
+        ] },
+        { v: '1.4.0', date: '2026-12-03', items: [
+          ['add', '設定画面を追加（テーマ・読み上げ方・音声の調整などをまとめました）'],
+          ['improve', '難問モードは、設定でオンにしたときだけ表示されるように']
+        ] },
+        { v: '1.3.0', date: '2026-12-03', items: [
+          ['remove', '使う場面の少ない機能を整理（逆引き連想、読点ステップ送り、お気に入り、未出題優先 など）']
+        ] },
+        { v: '1.2.0', date: '2026-12-03', items: [
+          ['improve', '解答後の評価を「正解／不正解」の2択に。復習の間隔は押した位置から自動で決まります'],
+          ['remove', 'シンキングタイムを削除']
+        ] },
+        { v: '1.1.0', date: '2026-12-03', items: [
+          ['improve', 'デザインを一新。端末がダーク設定ならダークで開きます'],
+          ['fix', 'スマホで、問題集を読み込むときの確定ボタンが見つけにくい問題を修正（画面下に固定）'],
+          ['improve', '最初の画面の説明を短く']
+        ] },
+        { v: '1.0.0', date: '2026-12-03', items: [
+          ['add', '公開。フィードバック窓口（💬）を追加'],
+          ['fix', '理想スラッシュが1文字ずれて表示されることがある不具合を修正'],
+          ['fix', 'スマート復習が、まだ復習時期の来ていない問題まで出していたのを修正'],
+          ['fix', '解答表示後に🔊を押すと評価できなくなる不具合を修正'],
+          ['improve', 'バックアップから復元するとき、上書き前に確認を出すように']
+        ] }
+      ];
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -2531,6 +2590,18 @@
       }
       function closeSettingsModal() { stopTunerTest(); document.getElementById('settingsModal').classList.remove('open'); }
 
+      function openChangelogModal() {
+        const label = { fix: '修正', improve: '改善', add: '追加', remove: '削除' };
+        const cls = { fix: 'note-tag-ng', improve: 'note-tag-en', add: 'note-tag-ok', remove: 'note-tag-info' };
+        document.getElementById('changelogList').innerHTML = CHANGELOG.map(rel => `
+          <div class="changelog-entry">
+            <div class="changelog-head"><strong>v${escapeHtml(rel.v)}</strong><span>${escapeHtml(rel.date)}</span></div>
+            ${rel.items.map(([kind, text]) => `<div class="note-line"><span class="note-tag ${cls[kind] || 'note-tag-info'}">${label[kind] || ''}</span><span>${escapeHtml(text)}</span></div>`).join('')}
+          </div>`).join('');
+        document.getElementById('changelogModal').classList.add('open');
+      }
+      function closeChangelogModal() { document.getElementById('changelogModal').classList.remove('open'); }
+
       function openFeedbackModal() {
         stopSyncEngine(true);
         const repoUrl = getFeedbackRepoUrl();
@@ -2554,6 +2625,7 @@
 
       // Keyboard Shortcuts
       document.addEventListener('keydown', e => {
+        if (document.getElementById('changelogModal').classList.contains('open')) { if (e.key === 'Escape') closeChangelogModal(); return; }
         if (document.getElementById('settingsModal').classList.contains('open')) { if (e.key === 'Escape') closeSettingsModal(); return; }
         if (document.getElementById('feedbackModal').classList.contains('open')) { if (e.key === 'Escape') closeFeedbackModal(); return; }
         if (document.getElementById('dataModal').classList.contains('open')) { if (e.key === 'Escape') closeDataModal(); return; }
@@ -2607,6 +2679,10 @@
           const btn = e.target.closest('.nav-tab'); if (btn) switchTab(btn.dataset.tab);
         });
 
+        document.getElementById('openChangelogBtn').textContent = `v${APP_VERSION} 更新履歴`;
+        document.getElementById('openChangelogBtn').addEventListener('click', openChangelogModal);
+        document.getElementById('closeChangelogBtn').addEventListener('click', closeChangelogModal);
+        document.getElementById('changelogModal').addEventListener('click', e => { if (e.target.id === 'changelogModal') closeChangelogModal(); });
         document.getElementById('openFeedbackBtn').addEventListener('click', openFeedbackModal);
         document.getElementById('footerFeedbackBtn').addEventListener('click', openFeedbackModal);
         document.getElementById('closeFeedbackBtn').addEventListener('click', closeFeedbackModal);
