@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizDojo — 競技クイズ早押し・SRSトレーナー</title>
+  <style>
+    /* ============================================================
+       Design Tokens — Clean Light Default + 1-Click Dark Mode
+       Mode-Aware Accents (Basic: Blue / Hard: Crimson-Orange / All: Violet)
+       ============================================================ */
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-input: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #2563eb;
+      --accent-2: #1d4ed8;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --accent-border: rgba(37, 99, 235, 0.35);
+      --accent-glow: rgba(37, 99, 235, 0.22);
+      --accent-gradient: linear-gradient(135deg, #2563eb, #4f46e5);
+      --accent-ink: #ffffff;
+
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --emerald-border: rgba(5, 150, 105, 0.35);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --amber-border: rgba(217, 119, 6, 0.38);
+      --rose: #dc2626;
+      --rose-soft: rgba(220, 38, 38, 0.10);
+      --rose-border: rgba(220, 38, 38, 0.35);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #0b101b;
+      --bg-card: #131b2c;
+      --bg-elevated: #1a2438;
+      --bg-input: #0e1524;
+      --border: #24324c;
+      --border-strong: #334668;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.40);
+      --accent-glow: rgba(56, 189, 248, 0.28);
+      --accent-gradient: linear-gradient(135deg, #38bdf8, #4f46e5);
+      --accent-ink: #07101f;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --emerald-border: rgba(16, 185, 129, 0.38);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.38);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --rose-border: rgba(244, 63, 94, 0.38);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.52);
+    }
+
+    /* Hard Mode Accents */
+    body[data-mode="hard"] {
+      --accent: #dc2626;
+      --accent-2: #ea580c;
+      --accent-hover: #b91c1c;
+      --accent-soft: rgba(234, 88, 12, 0.11);
+      --accent-border: rgba(220, 38, 38, 0.36);
+      --accent-glow: rgba(220, 38, 38, 0.24);
+      --accent-gradient: linear-gradient(135deg, #ea580c, #dc2626);
+      --accent-ink: #ffffff;
+    }
+    html[data-theme="dark"] body[data-mode="hard"] {
+      --accent: #fb923c;
+      --accent-2: #f43f5e;
+      --accent-hover: #f97316;
+      --accent-soft: rgba(251, 146, 60, 0.16);
+      --accent-border: rgba(251, 146, 60, 0.45);
+      --accent-glow: rgba(244, 63, 94, 0.30);
+      --accent-gradient: linear-gradient(135deg, #fb923c, #e11d48);
+      --accent-ink: #1a0b0e;
+    }
+
+    /* All Mode Accents */
+    body[data-mode="all"] {
+      --accent: #7c3aed;
+      --accent-2: #475569;
+      --accent-hover: #6d28d9;
+      --accent-soft: rgba(124, 58, 237, 0.10);
+      --accent-border: rgba(124, 58, 237, 0.35);
+      --accent-glow: rgba(124, 58, 237, 0.22);
+      --accent-gradient: linear-gradient(135deg, #7c3aed, #475569);
+      --accent-ink: #ffffff;
+    }
+    html[data-theme="dark"] body[data-mode="all"] {
+      --accent: #a78bfa;
+      --accent-2: #64748b;
+      --accent-hover: #8b5cf6;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --accent-border: rgba(167, 139, 250, 0.42);
+      --accent-glow: rgba(167, 139, 250, 0.28);
+      --accent-gradient: linear-gradient(135deg, #a78bfa, #475569);
+      --accent-ink: #0f0a1e;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+
+    /* Accessible visually-hidden file input (NEVER display:none) */
+    .sr-file-input {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; opacity: 0;
+    }
+
+    /* ============================================================
+       Header & Global 3-Way Mode Switcher
+       ============================================================ */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-top-accent { height: 3px; width: 100%; background: var(--accent-gradient); }
+    .header-inner {
+      max-width: 1200px; margin: 0 auto; padding: 8px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--accent-gradient); color: #ffffff;
+      display: grid; place-items: center; font-weight: 900; font-size: 16px;
+      box-shadow: 0 2px 10px var(--accent-glow);
+    }
+    .brand-title { font-weight: 900; font-size: 15px; display: block; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--text-secondary); display: block; }
+
+    .mode-switcher {
+      display: inline-flex; align-items: center;
+      background: var(--bg-elevated); border: 1px solid var(--border-strong);
+      border-radius: 999px; padding: 3px; gap: 3px;
+    }
+    .mode-btn {
+      border: 1px solid transparent; background: transparent; color: var(--text-secondary);
+      padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; white-space: nowrap;
+    }
+    .mode-btn:hover { color: var(--text-primary); }
+    .mode-btn .mode-count {
+      font-family: var(--font-mono); font-size: 11px; padding: 1px 6px;
+      border-radius: 999px; background: rgba(148, 163, 184, 0.18);
+    }
+    .mode-btn.active {
+      background: var(--bg-card); border-color: var(--accent-border); color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .nav-bar-wrap { border-top: 1px solid var(--border); background: var(--bg-elevated); }
+    .nav-tabs {
+      max-width: 1200px; margin: 0 auto; padding: 5px 16px;
+      display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      border: 1px solid transparent; background: transparent; color: var(--text-secondary);
+      font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm);
+      white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .nav-tab:hover { background: var(--bg-card); color: var(--text-primary); }
+    .nav-tab.active { background: var(--bg-card); color: var(--accent); border-color: var(--accent-border); box-shadow: var(--shadow-sm); }
+
+    /* ============================================================
+       Buttons, Inputs, Badges, Kbd
+       ============================================================ */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: var(--bg-card); color: var(--text-primary);
+      font-size: 13px; font-weight: 700; padding: 8px 13px; transition: all 0.15s;
+      white-space: nowrap; text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-elevated); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { font-size: 12px; padding: 6px 10px; }
+    .btn-xs { font-size: 11px; padding: 4px 8px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-soft { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .btn-emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+    .btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+    .btn-danger { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
+
+    .select-input, .text-input, .textarea-input {
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      background: var(--bg-input); color: var(--text-primary);
+      padding: 7px 10px; font-size: 13px; outline: none;
+    }
+    .select-input:focus, .text-input:focus, .textarea-input:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .badge-source { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-strong); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .badge-basic { background: rgba(37, 99, 235, 0.12); color: #2563eb; border-color: rgba(37, 99, 235, 0.35); }
+    .badge-hard { background: rgba(220, 38, 38, 0.12); color: #dc2626; border-color: rgba(220, 38, 38, 0.35); }
+    html[data-theme="dark"] .badge-basic { color: #7dd3fc; background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.38); }
+    html[data-theme="dark"] .badge-hard { color: #fdba74; background: rgba(251, 146, 60, 0.16); border-color: rgba(251, 146, 60, 0.42); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: var(--emerald-border); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); border-color: var(--rose-border); }
+
+    .kbd {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 21px; height: 21px; padding: 0 5px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      color: var(--text-primary); background: var(--bg-elevated);
+      border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px;
+    }
+
+    /* ============================================================
+       Layout, Cards & Zero-Data Onboarding
+       ============================================================ */
+    .main-container { max-width: 1080px; margin: 0 auto; padding: 16px 16px 68px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    }
+
+    .onboarding-card {
+      padding: 32px 24px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .privacy-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--emerald-soft); border: 1px solid var(--emerald-border);
+      color: var(--emerald); padding: 8px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; text-align: left; max-width: 680px;
+    }
+    .onboarding-title { font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 900; margin: 0; }
+    .onboarding-desc { font-size: 13.5px; color: var(--text-secondary); max-width: 620px; margin: 0; }
+    .onboarding-cta {
+      padding: 14px 26px; font-size: 15.5px; font-weight: 900; border-radius: var(--radius-md);
+      background: var(--accent-gradient); color: #ffffff; border: none;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+    .onboarding-cta:hover { filter: brightness(1.06); }
+    .onboarding-format-box {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 16px; max-width: 660px; width: 100%;
+      font-size: 12.5px; color: var(--text-secondary); text-align: left;
+    }
+
+    /* ============================================================
+       Filter Bar & Voice Sync Tuner
+       ============================================================ */
+    .filter-bar {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 11px 14px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .toggle-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-input);
+      font-size: 12px; font-weight: 700; color: var(--text-secondary); cursor: pointer; user-select: none;
+    }
+    .toggle-pill input { accent-color: var(--accent); margin: 0; cursor: pointer; }
+    .toggle-pill.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .range-slider { accent-color: var(--accent); cursor: pointer; width: 100%; }
+
+    .tuner-panel {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); margin-bottom: 14px; overflow: hidden;
+    }
+    .tuner-header {
+      width: 100%; border: none; background: var(--bg-elevated); color: var(--text-primary);
+      padding: 9px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 13px; font-weight: 700; flex-wrap: wrap;
+    }
+    .tuner-body { padding: 14px 16px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+    .tuner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .tuner-item {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tuner-item-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+    .tuner-slider-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); }
+    .tuner-test-box {
+      background: var(--bg-input); border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm); padding: 11px 13px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .tuner-test-text { font-size: 14.5px; line-height: 1.75; color: var(--text-muted); }
+    .tuner-test-text .lit { color: var(--text-primary); font-weight: 700; }
+    .tuner-test-text .cur { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 2px; }
+
+    /* ============================================================
+       Stage & Buzzer UI
+       ============================================================ */
+    .stage-card { padding: 20px 22px 24px; }
+    .stage-meta {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .stage-meta-left, .stage-meta-right { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .star-btn {
+      border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text-muted);
+      width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; font-size: 15px;
+    }
+    .star-btn.active { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+
+    .progress-wrap {
+      position: relative; height: 8px; background: var(--bg-elevated);
+      border: 1px solid var(--border); border-radius: 99px; overflow: visible; margin-bottom: 14px;
+    }
+    .progress-fill { height: 100%; background: var(--accent-gradient); border-radius: 99px; width: 0%; transition: width 0.05s linear; }
+    .progress-ideal-marker {
+      position: absolute; top: -4px; width: 3px; height: 14px; background: var(--emerald);
+      border-radius: 2px; transform: translateX(-50%); pointer-events: none;
+    }
+
+    .think-timer-wrap {
+      margin-bottom: 14px; background: var(--bg-elevated); border: 1px solid var(--amber-border);
+      border-radius: var(--radius-sm); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .think-timer-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--amber); }
+    .think-timer-track { height: 6px; background: rgba(148, 163, 184, 0.25); border-radius: 99px; overflow: hidden; }
+    .think-timer-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #dc2626); border-radius: 99px; width: 100%; transition: width 0.08s linear; }
+
+    .question-box {
+      min-height: 148px; padding: 22px 24px; border-radius: var(--radius-md);
+      background: var(--bg-input); border: 1px solid var(--border); margin-bottom: 16px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .question-text {
+      font-size: clamp(1.15rem, 2.2vw, 1.42rem); line-height: 1.9; font-weight: 500;
+      letter-spacing: 0.02em; color: var(--text-primary); word-break: break-word;
+    }
+    .char-unrevealed { color: var(--text-muted); opacity: 0.55; }
+    .char-clickable { cursor: pointer; border-radius: 3px; }
+    .char-clickable:hover { background: var(--accent-soft); color: var(--accent); }
+    .reading-cursor {
+      display: inline-block; width: 3px; height: 1.2em; background: var(--accent);
+      vertical-align: -0.18em; margin-left: 2px; animation: blink 0.7s infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    .slash-buzz {
+      display: inline-block; color: var(--amber); font-weight: 900; font-family: var(--font-mono);
+      padding: 0 3px; margin: 0 1px; background: var(--amber-soft); border: 1px solid var(--amber-border); border-radius: 4px; line-height: 1.15;
+    }
+    .slash-ideal {
+      display: inline-block; color: var(--emerald); font-weight: 900; font-family: var(--font-mono);
+      padding: 0 3px; margin: 0 1px; background: var(--emerald-soft); border: 1px solid var(--emerald-border); border-radius: 4px; line-height: 1.15;
+    }
+    .slash-legend {
+      display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; padding-top: 10px;
+      border-top: 1px dashed var(--border-strong); font-size: 12px; color: var(--text-secondary);
+    }
+
+    .blind-indicator { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; color: var(--accent); text-align: center; }
+    .wave-bars { display: flex; align-items: flex-end; gap: 5px; height: 28px; }
+    .wave-bar { width: 5px; border-radius: 99px; background: var(--accent); animation: wavePulse 0.85s ease-in-out infinite; }
+    .wave-bar:nth-child(2) { animation-delay: 0.14s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.28s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.42s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.56s; }
+    @keyframes wavePulse { 0%, 100% { height: 7px; opacity: 0.4; } 50% { height: 28px; opacity: 1; } }
+
+    .action-row-dual { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .buzzer-btn {
+      width: 100%; padding: 16px 24px; border-radius: var(--radius-md); border: none;
+      background: var(--accent-gradient); color: #ffffff; font-size: 17px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 6px 20px var(--accent-glow); transition: transform 0.08s;
+    }
+    .buzzer-btn:active { transform: scale(0.985); }
+    .buzzer-btn.secondary-action {
+      background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); box-shadow: none;
+    }
+    .buzzer-btn .kbd { background: rgba(0, 0, 0, 0.24); border-color: rgba(255, 255, 255, 0.35); color: #ffffff; }
+    .buzzer-btn.secondary-action .kbd { background: var(--bg-card); border-color: var(--border-strong); color: var(--text-primary); }
+
+    .answer-panel {
+      margin-top: 14px; padding: 18px 20px; border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong); background: var(--bg-elevated);
+    }
+    .answer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .answer-label { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+    .answer-main { font-size: clamp(1.35rem, 2.6vw, 1.8rem); font-weight: 900; color: var(--text-primary); line-height: 1.3; margin-top: 2px; }
+
+    .buzz-metrics {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin: 12px 0; padding: 10px 12px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px;
+    }
+    .notes-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px;
+    }
+    .note-line { display: flex; align-items: baseline; gap: 8px; }
+    .note-tag { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
+    .note-tag-ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .note-tag-tri { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .note-tag-ng { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+    .note-tag-en { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .note-tag-info { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-strong); }
+
+    .memo-box { margin: 12px 0; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .memo-box-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .memo-textarea {
+      width: 100%; min-height: 54px; resize: vertical; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 13px; outline: none;
+    }
+    .memo-textarea:focus { border-color: var(--accent); }
+
+    .srs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .srs-btn {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+      padding: 11px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--bg-card);
+    }
+    .srs-btn-title { font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+    .srs-btn-sub { font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono); }
+    .srs-again { border-color: var(--rose-border); background: var(--rose-soft); color: var(--rose); }
+    .srs-hard { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber); }
+    .srs-good { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+    .srs-perfect { border-color: var(--emerald-border); background: var(--emerald-soft); color: var(--emerald); }
+
+    .kbd-hint-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px;
+      padding: 9px 12px; font-size: 12px; color: var(--text-secondary);
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+    .kbd-hint-item { display: inline-flex; align-items: center; gap: 5px; }
+    .custom-queue-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
+      border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 12px; font-size: 13px; font-weight: 700; gap: 8px;
+    }
+
+    /* Other Tabs */
+    .clause-front { color: var(--text-primary); background: var(--accent-soft); border-bottom: 2px solid var(--accent); padding: 1px 3px; border-radius: 3px; }
+    .clause-hidden {
+      display: inline-block; color: var(--text-muted); background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong); border-radius: 6px; padding: 2px 12px; font-size: 0.84em; margin-left: 6px;
+    }
+    .cross-grid { display: flex; flex-direction: column; gap: 14px; }
+    .cross-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+    .cross-card-head {
+      padding: 12px 16px; background: var(--bg-elevated); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .cross-row { padding: 12px 16px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 140px 1fr; gap: 12px; align-items: start; }
+    .cross-row:first-child { border-top: none; }
+    .front-highlight { background: var(--accent-soft); border-bottom: 1px solid var(--accent-border); padding: 0 2px; border-radius: 3px; }
+
+    .reverse-card { padding: 28px 24px; text-align: center; }
+    .reverse-answer-big { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 900; color: var(--text-primary); margin: 12px 0; }
+    .reverse-list { text-align: left; margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .reverse-q-item { padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; }
+    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); margin-bottom: 5px; }
+    .kpi-value { font-family: var(--font-mono); font-size: 22px; font-weight: 900; color: var(--text-primary); line-height: 1.15; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    .table-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+    .problem-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .problem-table th {
+      text-align: left; padding: 10px 12px; background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border); font-size: 11.5px; font-weight: 700; color: var(--text-secondary); white-space: nowrap;
+    }
+    .problem-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .problem-table tr:last-child td { border-bottom: none; }
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+      border-top: 1px solid var(--border); background: var(--bg-elevated); font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; gap: 8px;
+    }
+
+    /* ============================================================
+       CSV Import & Data Management Modal
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); width: 100%; max-width: 780px; max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-md);
+    }
+    .modal-header {
+      position: sticky; top: 0; z-index: 5; background: var(--bg-card);
+      padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .modal-body { padding: 18px 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+
+    .dropzone {
+      position: relative; border: 2px dashed var(--border-strong); border-radius: var(--radius-md);
+      padding: 22px 18px; text-align: center; background: var(--bg-input); transition: all 0.15s; width: 100%; max-width: 660px;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .dropzone-native-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2; }
+
+    .preview-stack { display: flex; flex-direction: column; gap: 12px; }
+    .preview-card {
+      background: var(--bg-elevated); border: 1px solid var(--accent-border);
+      border-radius: var(--radius-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .preview-controls-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+    .preview-col-map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preview-table {
+      width: 100%; border-collapse: collapse; font-size: 12px; background: var(--bg-card);
+      border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border);
+    }
+    .preview-table th, .preview-table td {
+      padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top;
+      max-width: 240px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .preview-table th { background: var(--bg-elevated); color: var(--text-secondary); font-weight: 700; }
+
+    .cat-toggle-group { display: inline-flex; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 2px; gap: 2px; }
+    .cat-toggle-btn { border: none; background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 6px; }
+    .cat-toggle-btn.active-basic { background: rgba(37, 99, 235, 0.16); color: #2563eb; }
+    .cat-toggle-btn.active-hard { background: rgba(220, 38, 38, 0.16); color: #dc2626; }
+    html[data-theme="dark"] .cat-toggle-btn.active-basic { color: #7dd3fc; }
+    html[data-theme="dark"] .cat-toggle-btn.active-hard { color: #fdba74; }
+
+    .paste-panel { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .dataset-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+    .dataset-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-input); font-size: 13px;
+    }
+
+    .feedback-option {
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+      background: var(--bg-input); color: var(--text-primary); text-decoration: none; transition: all 0.15s;
+    }
+    .feedback-option:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .feedback-option-icon { font-size: 22px; flex-shrink: 0; }
+    .feedback-option-title { font-size: 14px; font-weight: 800; display: block; }
+    .feedback-option-sub { font-size: 12px; color: var(--text-secondary); display: block; }
+    .app-footer {
+      max-width: 1080px; margin: 0 auto; padding: 0 16px 28px; text-align: center;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .app-footer button { border: none; background: none; color: var(--accent); font-weight: 700; padding: 0; text-decoration: underline; }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+    .empty-state h3 { margin: 0 0 8px; color: var(--text-primary); }
+
+    .toast-stack {
+      position: fixed; bottom: 20px; right: 20px; z-index: 80;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 32px);
+    }
+    .toast {
+      pointer-events: auto; background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      padding: 11px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md);
+    }
+    .toast.success { background: #065f46; border-color: #10b981; color: #ecfdf5; }
+    .toast.error { background: #991b1b; border-color: #f43f5e; color: #fef2f2; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .preview-controls-grid, .preview-col-map { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .brand-sub { display: none; }
+      .srs-grid { grid-template-columns: repeat(2, 1fr); }
+      .stage-card { padding: 15px; }
+      .question-box { padding: 16px; min-height: 120px; }
+      .cross-row, .action-row-dual { grid-template-columns: 1fr; gap: 6px; }
+      .problem-table thead { display: none; }
+      .problem-table tr { display: block; border-bottom: 1px solid var(--border); padding: 10px 12px; }
+      .problem-table td { display: block; border: none; padding: 3px 0; }
+    }
+  </style>
+</head>
+<body data-mode="basic">
+  <!-- Sticky Header -->
+  <header class="app-header">
+    <div class="header-top-accent"></div>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">Q</div>
+        <div>
+          <span class="brand-title">QuizDojo</span>
+          <span class="brand-sub">競技クイズ早押し・SRSトレーナー</span>
+        </div>
+      </div>
+
+      <!-- Global 3-Way Mode Switcher -->
+      <div class="mode-switcher" id="globalModeSwitcher" role="group" aria-label="学習モード切替">
+        <button type="button" class="mode-btn active" data-mode="basic">
+          ⚡ 短文基本 <span class="mode-count" id="countBasic">0</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="hard">
+          🔥 難問 <span class="mode-count" id="countHard">0</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="all">
+          🌐 全問題 <span class="mode-count" id="countAll">0</span>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" id="openFeedbackBtn" title="コメント・バグ報告を送る">💬</button>
+        <button type="button" class="btn btn-sm" id="themeToggleBtn" title="ライト/ダーク切替">🌙</button>
+        <button type="button" class="btn btn-primary btn-sm" id="openDataModalBtn">📂 CSV読込 / 管理</button>
+      </div>
+    </div>
+
+    <div class="nav-bar-wrap">
+      <nav class="nav-tabs" id="navTabs" role="tablist">
+        <button class="nav-tab active" data-tab="buzzer" role="tab">⚡ 早押し道場</button>
+        <button class="nav-tab" data-tab="front" role="tab">✂️ 前フリ特訓</button>
+        <button class="nav-tab" data-tab="cross" role="tab">🔀 同解答クロス比較</button>
+        <button class="nav-tab" data-tab="reverse" role="tab">🔁 逆引き連想</button>
+        <button class="nav-tab" data-tab="analytics" role="tab">📊 問題一覧・分析</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Zero-Data Onboarding Screen (shown strictly when 0 questions exist) -->
+    <section id="zeroOnboarding" class="card onboarding-card hidden">
+      <div class="privacy-badge">
+        <span>🔒</span>
+        <span>完全ローカル動作 — 読み込んだCSVや学習履歴は外部サーバーへ一切送信されず、あなたのブラウザ内だけに保存されます。</span>
+      </div>
+      <h1 class="onboarding-title">お手持ちのCSV問題集で早押しを鍛えよう</h1>
+      <p class="onboarding-desc">
+        このツールには初期問題が入っていません。ご自身で購入・作成したCSV/TSV問題集を読み込むことで、早押し練習・SRS復習・前フリ特訓・同解答クロス比較がすぐ使えます。
+      </p>
+      <button type="button" class="onboarding-cta" id="onboardOpenModalBtn">📂 CSV問題集を読み込んで始める</button>
+
+      <div class="dropzone" id="onboardDropzone">
+        <input type="file" id="onboardFileOverlay" class="dropzone-native-overlay" multiple aria-label="CSVファイルをドロップまたは選択" />
+        <div style="font-weight:800; font-size:14px; margin-bottom:4px;">ここにCSV / TSVファイルをドラッグ＆ドロップ（複数可）</div>
+        <div style="font-size:12px; color:var(--text-secondary);">クリックしてファイルを選択することもできます</div>
+      </div>
+
+      <div class="onboarding-format-box">
+        <strong>対応CSVフォーマット（自動判別）：</strong>
+        2列〜4列構成、ヘッダー有無、ピリオド付き番号列（<code>1.</code> <code>No.1</code> など）、UTF-8 / Shift_JIS、複数行セルに自動対応。読み込み前にプレビューで列とモード（⚡ 短文基本 / 🔥 難問）を確認できます。
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 1: 早押し道場
+         ============================================================ -->
+    <section id="tab-buzzer" class="tab-section">
+      <div class="filter-bar" id="bzFilterBar">
+        <div class="filter-row">
+          <select id="bzSourceFilter" class="select-input" style="min-width:165px;"></select>
+          <select id="bzQueueMode" class="select-input">
+            <option value="srs">スマート復習 (SRS優先)</option>
+            <option value="random">ランダム</option>
+            <option value="new">未出題優先</option>
+            <option value="slow">遅押し改善 (&gt;65%)</option>
+            <option value="wrong">誤答復習</option>
+          </select>
+          <select id="bzDisplayMode" class="select-input">
+            <option value="normal">通常 (文字＋音声)</option>
+            <option value="blind">ブラインド聴覚 (音声のみ)</option>
+            <option value="silent">無音 (文字のみ)</option>
+          </select>
+          <label class="toggle-pill" id="pillClauseStep" title="読点「、」ごとに1フレーズずつ表示 (Sキー)">
+            <input type="checkbox" id="optClauseStep" /> 読点ステップ送り
+          </label>
+          <label class="toggle-pill" id="pillFurigana">
+            <input type="checkbox" id="optFurigana" /> ふりがな非表示
+          </label>
+          <label class="toggle-pill active" id="pillSound">
+            <input type="checkbox" id="optSound" checked /> 効果音
+          </label>
+          <button type="button" class="btn btn-sm" id="bzReshuffleBtn" style="margin-left:auto;">キュー再構築</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Voice & Sync Tuner (always accessible even with 0 Qs) -->
+      <div class="tuner-panel">
+        <button type="button" class="tuner-header" id="tunerToggleBtn">
+          <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>🎛️ 音声・同期チューナー</span>
+            <span class="badge badge-accent mono" id="tunerSummaryBadge">音声ON / 1.15x / 補正 0ms</span>
+            <span class="badge badge-emerald hidden" id="boundaryActiveBadge">境界同期 (onboundary)</span>
+          </span>
+          <span id="tunerChevron" style="color:var(--text-secondary); font-size:12px;">▼ 開く</span>
+        </button>
+
+        <div class="tuner-body hidden" id="tunerBody">
+          <div class="tuner-grid">
+            <div class="tuner-item">
+              <div class="tuner-item-head"><span>音声読み上げ &amp; 音声選択</span></div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <label class="toggle-pill active" id="pillTts">
+                  <input type="checkbox" id="optTts" checked /> 音声 ON
+                </label>
+                <select id="optVoiceSelect" class="select-input" style="flex:1; min-width:120px;"></select>
+              </div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>読み上げ速度 (Rate)</span>
+                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.15x</span>
+              </div>
+              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.15" />
+              <div class="tuner-slider-labels"><span>0.70x</span><span>1.00x</span><span>2.00x</span></div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>文字表示速度 (音声OFF時)</span>
+                <span class="mono" id="indepSpeedLabel" style="color:var(--accent);">75ms/字</span>
+              </div>
+              <input type="range" id="indepSpeedSlider" class="range-slider" min="40" max="160" step="5" value="75" />
+              <div class="tuner-slider-labels"><span>40ms 高速</span><span>75ms</span><span>160ms</span></div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>タイミング補正 (Offset)</span>
+                <span class="mono" id="textOffsetLabel" style="color:var(--accent);">0ms</span>
+              </div>
+              <input type="range" id="textOffsetSlider" class="range-slider" min="-800" max="800" step="25" value="0" />
+              <div class="tuner-slider-labels"><span>← 文字を早める</span><span>0ms</span><span>遅らせる →</span></div>
+            </div>
+
+            <div class="tuner-item">
+              <div class="tuner-item-head">
+                <span>追従スピード倍率</span>
+                <span class="mono" id="syncScaleLabel" style="color:var(--accent);">1.00x</span>
+              </div>
+              <input type="range" id="syncScaleSlider" class="range-slider" min="0.70" max="1.40" step="0.02" value="1.00" />
+              <div class="tuner-slider-labels"><span>0.70x 速く</span><span>1.00x</span><span>1.40x ゆっくり</span></div>
+            </div>
+          </div>
+
+          <div class="tuner-test-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <div style="font-size:12.5px; font-weight:700; color:var(--accent);">
+                🔊 同期テスト（試聴しながらスライダー調整できます）
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge badge-source mono" id="tunerTestStatus">待機中</span>
+                <button type="button" class="btn btn-primary btn-sm" id="tunerTestBtn">🔊 同期テスト (試聴)</button>
+                <button type="button" class="btn btn-sm" id="tunerTestStopBtn">停止</button>
+              </div>
+            </div>
+            <div class="tuner-test-text" id="tunerTestText">
+              テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="customQueueBanner" class="custom-queue-bar hidden">
+        <span id="customQueueLabel">カスタム演習中</span>
+        <button type="button" class="btn btn-sm" id="clearCustomQueueBtn">通常モードに戻る</button>
+      </div>
+
+      <div class="card stage-card" id="bzStageCard"></div>
+
+      <div class="kbd-hint-bar" id="bzKbdBar">
+        <span class="kbd-hint-item"><span class="kbd">Space</span> 開始 / 早押し</span>
+        <span class="kbd-hint-item"><span class="kbd">Enter</span> 解答表示</span>
+        <span class="kbd-hint-item"><span class="kbd">S</span> 読点ステップ送り</span>
+        <span class="kbd-hint-item"><span class="kbd">1</span> 誤答 <span class="kbd">2</span> 遅押し <span class="kbd">3</span> 正解 <span class="kbd">4</span> 即押し完璧</span>
+      </div>
+    </section>
+
+    <!-- TAB 2: 前フリ特訓 -->
+    <section id="tab-front" class="tab-section hidden">
+      <div class="filter-bar">
+        <div class="filter-row">
+          <select id="frSourceFilter" class="select-input"></select>
+          <select id="frOrderMode" class="select-input">
+            <option value="weak">未確定・弱点優先</option>
+            <option value="random">ランダム</option>
+            <option value="order">収録順</option>
+          </select>
+          <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+            <span class="badge badge-emerald mono" id="frAccuracyBadge">前フリ確定率: --%</span>
+            <button type="button" class="btn btn-sm" id="frResetQueueBtn">シャッフル</button>
+          </div>
+        </div>
+      </div>
+      <div class="card stage-card" id="frStageCard"></div>
+    </section>
+
+    <!-- TAB 3: 同解答クロス比較 -->
+    <section id="tab-cross" class="tab-section hidden">
+      <div class="filter-bar">
+        <div class="filter-row">
+          <input type="text" id="crSearchInput" class="text-input" placeholder="解答・前フリ・キーワードで検索..." style="flex:1; min-width:200px;" />
+          <label class="toggle-pill active" id="pillCrossMulti">
+            <input type="checkbox" id="crMultiOnly" checked /> 複数セットまたぎのみ
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" id="crLaunchAllBtn">表示中の重複群を早押し演習</button>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-secondary);" id="crStatsText"></div>
+      </div>
+      <div id="crListContainer" class="cross-grid"></div>
+    </section>
+
+    <!-- TAB 4: 逆引き連想 -->
+    <section id="tab-reverse" class="tab-section hidden">
+      <div class="filter-bar">
+        <div class="filter-row">
+          <select id="rvSourceFilter" class="select-input"></select>
+          <select id="rvFilterMode" class="select-input">
+            <option value="all">すべての解答</option>
+            <option value="multi">複数収録の解答のみ (2問以上)</option>
+            <option value="weak">要復習のみ</option>
+          </select>
+          <button type="button" class="btn btn-sm" id="rvShuffleBtn" style="margin-left:auto;">シャッフル</button>
+        </div>
+      </div>
+      <div class="card reverse-card" id="rvStageCard"></div>
+    </section>
+
+    <!-- TAB 5: 問題一覧・分析 -->
+    <section id="tab-analytics" class="tab-section hidden">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="filter-bar">
+        <div class="filter-row">
+          <input type="text" id="anSearchInput" class="text-input" placeholder="問題文・解答・メモを横断検索..." style="flex:1; min-width:200px;" />
+          <select id="anSourceFilter" class="select-input"></select>
+          <select id="anStatusFilter" class="select-input">
+            <option value="all">全ステータス</option>
+            <option value="new">未出題</option>
+            <option value="weak">苦手・誤答</option>
+            <option value="slow">遅押し (&gt;65%)</option>
+            <option value="memo">メモあり</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="problem-table">
+          <thead>
+            <tr>
+              <th style="width:130px;">セット / モード</th>
+              <th>問題文（理想スラッシュ・メモ）</th>
+              <th style="width:160px;">解答</th>
+              <th style="width:74px;">正答率</th>
+              <th style="width:74px;">平均押し</th>
+              <th style="width:74px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="anTableBody"></tbody>
+        </table>
+        <div class="pagination" id="anPagination"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       CSV Import Preview & Data Management Modal
+       ============================================================ -->
+  <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="dataModalTitle">CSV読込 / データ管理</h2>
+        <button type="button" class="btn btn-sm" id="closeDataModalBtn">閉じる (Esc)</button>
+      </div>
+      <div class="modal-body">
+        <!-- Route A & B: Overlay Dropzone + Label-linked File Picker -->
+        <div>
+          <div class="dropzone" id="csvDropzone" style="max-width:none;">
+            <input type="file" id="csvFileOverlay" class="dropzone-native-overlay" multiple aria-label="CSVファイルを選択またはドロップ" />
+            <div style="font-size:24px; margin-bottom:4px;">📂</div>
+            <div style="font-weight:800; font-size:14px; margin-bottom:3px;">ここをクリック または CSV/TSVファイルをドラッグ＆ドロップ（複数OK）</div>
+            <div style="font-size:12px; color:var(--text-secondary);">UTF-8 / Shift_JIS 自動判別・ピリオド付き番号列対応・読込前プレビュー付き</div>
+          </div>
+          <div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <label for="csvFileInputBtn" class="btn btn-primary btn-sm" style="cursor:pointer;">
+              📁 ファイルを選択する
+              <input type="file" id="csvFileInputBtn" class="sr-file-input" multiple />
+            </label>
+            <span style="font-size:12px; color:var(--text-secondary);">※ データは外部送信されずブラウザ内にのみ保存されます</span>
+          </div>
+        </div>
+
+        <!-- Route C: Direct CSV/TSV Paste -->
+        <div class="paste-panel">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:13px; font-weight:800;">📋 CSV / TSV テキスト直接貼り付け</span>
+            <button type="button" class="btn btn-sm" id="togglePasteBtn">貼り付け欄を開く</button>
+          </div>
+          <div id="pasteBody" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+            <input type="text" id="pasteDeckName" class="text-input" placeholder="セット名（例: 自作短文集）" />
+            <textarea id="pasteCsvArea" class="textarea-input" rows="4" placeholder="CSVまたはスプレッドシートからコピーしたテキストを貼り付け..."></textarea>
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="button" class="btn btn-soft btn-sm" id="previewPasteBtn">テキストを解析</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-import Confirmation Preview -->
+        <div id="importPreviewSection" class="hidden">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <span style="font-size:14px; font-weight:900; color:var(--accent);">🔍 インポート確認プレビュー</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-sm" id="cancelPreviewBtn">キャンセル</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="commitImportBtn">✅ この設定でインポート確定</button>
+            </div>
+          </div>
+          <div id="importPreviewStack" class="preview-stack"></div>
+        </div>
+
+        <!-- Registered Sets Management -->
+        <div style="border-top:1px solid var(--border); padding-top:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span style="font-size:13.5px; font-weight:800;">📚 登録済みセットの管理</span>
+            <button type="button" class="btn btn-amber btn-xs" id="cleanupSmallDecksBtn">🧹 5問以下の細切れセットを一括削除</button>
+          </div>
+          <div class="dataset-list" id="modalDatasetList"></div>
+        </div>
+
+        <!-- Local JSON Backup & Restore -->
+        <div style="border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:13px; font-weight:800; margin-bottom:8px;">💾 ローカルJSONバックアップ（PC ⇄ スマホ間のデータ移行用）</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <button type="button" class="btn btn-sm" id="exportJsonBtn">JSONファイルに書き出す</button>
+            <label for="jsonFileInput" class="btn btn-sm" style="cursor:pointer;">
+              JSONファイルから復元
+              <input type="file" id="jsonFileInput" class="sr-file-input" />
+            </label>
+          </div>
+          <div id="restoreConfirm" class="hidden" style="margin-top:10px; background:var(--rose-soft); border:1px solid var(--rose-border); border-radius:var(--radius-sm); padding:10px 12px; font-size:13px;">
+            <div id="restoreConfirmText" style="margin-bottom:8px;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-danger btn-sm" id="restoreConfirmBtn">置き換えて復元する</button>
+              <button type="button" class="btn btn-sm" id="restoreCancelBtn">キャンセル</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safe 2-step Full Reset -->
+        <div style="border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:13px; font-weight:800; margin-bottom:8px; color:var(--rose);">⚠️ 全データ初期化</div>
+          <button type="button" class="btn btn-danger btn-sm" id="resetAllBtn">全問題・学習履歴を完全に削除 (0問に戻す)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    QuizDojo — 不具合・要望・感想は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> からどうぞ
+  </footer>
+
+  <!-- Feedback Modal -->
+  <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-panel" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="feedbackModalTitle">💬 コメント・バグ報告</h2>
+        <button type="button" class="btn btn-sm" id="closeFeedbackBtn">閉じる (Esc)</button>
+      </div>
+      <div class="modal-body">
+        <div id="feedbackOptions" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div style="font-size:12px; color:var(--text-secondary); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px;">
+          ⚠️ 投稿内容は公開されます。<strong>市販・購入した問題集の問題文や解答は貼り付けないでください。</strong>ブラウザ名などの動作環境だけが下書きに自動入力されます（問題データ・学習履歴は送信されません）。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    /* ============================================================
+       QuizDojo — GitHub Pages Standalone Edition (Zero Sample Data)
+       ============================================================ */
+    (() => {
+      'use strict';
+
+      // Generic non-quiz phrase for TTS sync testing
+      const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
+      const STORAGE_KEY = 'quizdojo_ghp_v1';
+      const APP_VERSION = '1.0.1';
+      const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
+
+      // ---- フィードバック設定 ----------------------------------------
+      // FEEDBACK_REPO: 空なら GitHub Pages のURL (ユーザー名.github.io/リポジトリ名) から自動判定。
+      //                独自ドメイン等でうまくいかない場合は 'ユーザー名/リポジトリ名' を書く。
+      // FEEDBACK_FORM_URL: GitHubアカウントを持たない人向けのフォーム (Googleフォーム等) のURL。空なら非表示。
+      const FEEDBACK_REPO = '';
+      const FEEDBACK_FORM_URL = '';
+
+      const DEFAULT_MODE_SETTINGS = {
+        basic: { indepSpeedMs: 75, ttsRate: 1.15, thinkSec: 4, clauseStep: false },
+        hard:  { indepSpeedMs: 92, ttsRate: 1.00, thinkSec: 7, clauseStep: false }
+      };
+
+      const state = {
+        theme: 'light',
+        globalMode: 'basic', // 'basic' | 'hard' | 'all'
+        activeTab: 'buzzer',
+        questions: [],       // Strictly empty (0 questions) by default
+        progress: {},
+        reverseProgress: {},
+        settings: {
+          tts: true,
+          voiceURI: '',
+          textOffsetMs: 0,
+          syncScale: 1.00,
+          voiceCalibration: {},
+          displayMode: 'normal',
+          hideFurigana: false,
+          sound: true,
+          basic: { ...DEFAULT_MODE_SETTINGS.basic },
+          hard:  { ...DEFAULT_MODE_SETTINGS.hard }
+        },
+        pendingPreviews: [],
+        bz: {
+          source: 'ALL', queueMode: 'srs', customQueueIds: null, customQueueLabel: '',
+          queue: [], index: 0, phase: 'idle', statusText: '待機中',
+          revealIdx: 0, buzzIdx: 0, streak: 0,
+          clauseStops: [], clauseCursor: 0,
+          thinkRemainMs: 0, thinkTotalMs: 4000, thinkTimerId: null
+        },
+        fr: { source: 'ALL', orderMode: 'weak', queue: [], index: 0, step: 0 },
+        cr: { search: '', multiOnly: true, pageLimit: 60 },
+        rv: { source: 'ALL', filterMode: 'all', groups: [], index: 0, flipped: false },
+        an: { search: '', source: 'ALL', status: 'all', page: 1, perPage: 50 }
+      };
+
+      let questionById = new Map();
+      let availableVoices = [];
+      let armedKey = null;
+      let pendingRestore = null;
+
+      // ------------------------------------------------------------
+      // Utilities
+      // ------------------------------------------------------------
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      const FURIGANA_REGEX = /[（(][ぁ-んァ-ヶー・―\-\s]+[）)]/g;
+
+      function stripFurigana(text) {
+        return String(text || '').replace(FURIGANA_REGEX, '');
+      }
+
+      function normalizeAnswer(ans) {
+        if (!ans) return '';
+        return String(ans)
+          .replace(FURIGANA_REGEX, '')
+          .replace(/[『』「」《》【】〈〉"'’”]/g, '')
+          .replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/[\s\u3000]+/g, '')
+          .toLowerCase().trim();
+      }
+
+      function getActiveModeSettings() {
+        return state.globalMode === 'hard' ? state.settings.hard : state.settings.basic;
+      }
+
+      function getModeScopedQuestions() {
+        if (state.globalMode === 'all') return state.questions;
+        return state.questions.filter(q => (q.category || 'basic') === state.globalMode);
+      }
+
+      function getDisplayQuestion(rawQ) {
+        return state.settings.hideFurigana ? stripFurigana(rawQ) : rawQ;
+      }
+
+      function buildSpeechAndDisplayMap(rawQ) {
+        const displayText = getDisplayQuestion(rawQ);
+        let spokenText = '';
+        const spokenToDisplay = [];
+        const skipMask = new Uint8Array(displayText.length);
+        const re = new RegExp(FURIGANA_REGEX.source, 'g');
+        let m;
+        while ((m = re.exec(displayText)) !== null) {
+          for (let k = m.index; k < m.index + m[0].length; k++) skipMask[k] = 1;
+        }
+        for (let i = 0; i < displayText.length; i++) {
+          if (skipMask[i]) continue;
+          spokenText += displayText[i];
+          spokenToDisplay.push(i + 1);
+        }
+        return { displayText, spokenText, spokenToDisplay };
+      }
+
+      function getCharMoraWeight(ch) {
+        if (/[、，,]/.test(ch)) return 3.2;
+        if (/[。？！?!]/.test(ch)) return 1.8;
+        if (/[「」『』《》【】（）()・\s\u3000]/.test(ch)) return 0.15;
+        if (/[ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/.test(ch)) return 0.35;
+        if (ch === 'ー') return 0.85;
+        if (/[\u4e00-\u9faf\u3400-\u4dbf]/.test(ch)) return 2.1;
+        if (/[A-Za-z0-9]/.test(ch)) return 1.2;
+        return 1.0;
+      }
+
+      function buildCumulativeMoraWeights(text) {
+        const cum = new Float64Array(text.length + 1);
+        let sum = 0;
+        for (let i = 0; i < text.length; i++) {
+          sum += getCharMoraWeight(text[i]);
+          cum[i + 1] = sum;
+        }
+        return { cum, totalMora: Math.max(0.5, sum) };
+      }
+
+      function getClauseStops(text) {
+        const stops = [];
+        for (let i = 0; i < text.length; i++) {
+          if (text[i] === '、' && i > 2) stops.push(i + 1);
+        }
+        if (!stops.length || stops[stops.length - 1] < text.length) stops.push(text.length);
+        return stops;
+      }
+
+      function splitLeadIn(text) {
+        const commaIdx = text.indexOf('、');
+        if (commaIdx > 2 && commaIdx < text.length - 4) {
+          return { front: text.slice(0, commaIdx + 1), back: text.slice(commaIdx + 1) };
+        }
+        const splitAt = Math.max(4, Math.floor(text.length * 0.45));
+        return { front: text.slice(0, splitAt), back: text.slice(splitAt) };
+      }
+
+      function makeQuestionId(source, qText) {
+        const key = `${source}::${qText.trim()}`;
+        let h1 = 0xdeadbeef ^ key.length, h2 = 0x41c6ce57 ^ key.length;
+        for (let i = 0; i < key.length; i++) {
+          const ch = key.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return 'q_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+      }
+
+      // 理想スラッシュ位置: 設定時の文字位置をそのまま使う。ふりがな表示切替などで
+      // 問題文の長さが変わったときだけ比率で換算する。
+      function resolveIdealIdx(prog, totalLen) {
+        const clamp = n => Math.max(1, Math.min(totalLen, n));
+        if (prog.idealSlashIdx) {
+          if (prog.idealSlashLen && prog.idealSlashLen !== totalLen) return clamp(Math.round((prog.idealSlashIdx / prog.idealSlashLen) * totalLen));
+          return clamp(prog.idealSlashIdx);
+        }
+        if (prog.idealSlashPct) return clamp(Math.round((prog.idealSlashPct / 100) * totalLen));
+        return null;
+      }
+
+      function shuffleArray(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function showToast(msg, type = 'info') {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0'; el.style.transition = 'opacity 0.2s';
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      // Web Audio API SFX
+      let audioCtx = null;
+      function playSound(kind) {
+        if (!state.settings.sound) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          if (kind === 'buzz') {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1046.5, now);
+            osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.055);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.23);
+          } else if (kind === 'correct') {
+            [880, 1174.66].forEach((freq, i) => {
+              const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.08);
+              gain.gain.setValueAtTime(0.12, now + i * 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.18);
+              osc.connect(gain); gain.connect(audioCtx.destination);
+              osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.19);
+            });
+          } else if (kind === 'wrong') {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(165, now);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.19);
+          }
+        } catch (_) {}
+      }
+
+      // ------------------------------------------------------------
+      // Persistence (quizdojo_ghp_v1)
+      // ------------------------------------------------------------
+      function rebuildIndexes() {
+        questionById = new Map();
+        for (const item of state.questions) {
+          if (!item.category) item.category = 'basic';
+          item.normA = item.normA || normalizeAnswer(item.a);
+          questionById.set(item.id, item);
+        }
+      }
+
+      function persistState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            version: 1,
+            theme: state.theme,
+            questions: state.questions,
+            progress: state.progress,
+            reverseProgress: state.reverseProgress,
+            settings: state.settings
+          }));
+        } catch (_) {
+          showToast('ブラウザ保存容量の上限に達しました。JSONバックアップをご利用ください。', 'error');
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (data.theme === 'dark' || data.theme === 'light') state.theme = data.theme;
+          if (Array.isArray(data.questions)) state.questions = data.questions;
+          if (data.progress && typeof data.progress === 'object') state.progress = data.progress;
+          if (data.reverseProgress && typeof data.reverseProgress === 'object') state.reverseProgress = data.reverseProgress;
+          if (data.settings && typeof data.settings === 'object') {
+            state.settings = {
+              ...state.settings,
+              ...data.settings,
+              basic: { ...DEFAULT_MODE_SETTINGS.basic, ...(data.settings.basic || {}) },
+              hard:  { ...DEFAULT_MODE_SETTINGS.hard,  ...(data.settings.hard || {}) }
+            };
+          }
+          rebuildIndexes();
+        } catch (_) {}
+      }
+
+      function getProgress(id) {
+        return state.progress[id] || {
+          ease: 2.5, intervalDays: 0, nextReview: 0, reps: 0, lapses: 0,
+          attempts: 0, correctCount: 0, buzzSum: 0, buzzCount: 0,
+          bestBuzzPct: null, lastBuzzPct: null, idealSlashPct: null, idealSlashIdx: null,
+          frontOk: 0, frontTotal: 0, favorite: false, memo: '', lastRating: null, lastReviewed: 0
+        };
+      }
+
+      function saveProgressFor(id, prog) {
+        state.progress[id] = prog;
+        persistState();
+      }
+
+      // ------------------------------------------------------------
+      // Hybrid TTS & Text Display Sync Engine
+      // ------------------------------------------------------------
+      const syncEngine = {
+        rafId: null, fallbackTimer: null, activeUtterance: null,
+        running: false, started: false, startTime: 0, cancelledByUser: false,
+        onBoundaryFired: false, boundarySpokenIdx: 0, boundaryTime: 0,
+        spokenText: '', displayText: '', spokenToDisplay: [],
+        cumMora: null, totalMora: 1, useSpeech: false,
+        onProgress: null, onComplete: null, onStateChange: null
+      };
+
+      function getSelectedVoice() {
+        if (!availableVoices.length) return null;
+        if (state.settings.voiceURI) {
+          const f = availableVoices.find(v => v.voiceURI === state.settings.voiceURI);
+          if (f) return f;
+        }
+        return availableVoices.find(v => /^ja/i.test(v.lang) && v.localService)
+          || availableVoices.find(v => /^ja/i.test(v.lang))
+          || availableVoices[0] || null;
+      }
+
+      function getCalibratedMsPerMora() {
+        const v = getSelectedVoice();
+        const key = v ? v.voiceURI : 'default';
+        return state.settings.voiceCalibration[key] || 145;
+      }
+
+      function updateVoiceCalibration(actualMs, totalMora, rate) {
+        if (actualMs < 800 || totalMora < 5) return;
+        const measured = (actualMs * rate) / totalMora;
+        if (measured < 65 || measured > 290) return;
+        const v = getSelectedVoice();
+        const key = v ? v.voiceURI : 'default';
+        const prev = state.settings.voiceCalibration[key] || 145;
+        state.settings.voiceCalibration[key] = Math.round(prev * 0.72 + measured * 0.28);
+        persistState();
+      }
+
+      function stopSyncEngine(byUser = true) {
+        syncEngine.cancelledByUser = byUser;
+        syncEngine.running = false; syncEngine.started = false;
+        if (syncEngine.rafId !== null) { cancelAnimationFrame(syncEngine.rafId); syncEngine.rafId = null; }
+        if (syncEngine.fallbackTimer !== null) { clearTimeout(syncEngine.fallbackTimer); syncEngine.fallbackTimer = null; }
+        syncEngine.activeUtterance = null;
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+      }
+
+      function startSyncEngine(rawText, options) {
+        stopSyncEngine(true);
+        const { displayText, spokenText, spokenToDisplay } = buildSpeechAndDisplayMap(rawText);
+        const { cum, totalMora } = buildCumulativeMoraWeights(spokenText);
+        const ms = getActiveModeSettings();
+
+        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false;
+        syncEngine.onBoundaryFired = false; syncEngine.boundarySpokenIdx = 0; syncEngine.boundaryTime = 0;
+        syncEngine.spokenText = spokenText; syncEngine.displayText = displayText; syncEngine.spokenToDisplay = spokenToDisplay;
+        syncEngine.cumMora = cum; syncEngine.totalMora = totalMora;
+        syncEngine.useSpeech = Boolean(options.useSpeech && 'speechSynthesis' in window);
+        syncEngine.onProgress = options.onProgress;
+        syncEngine.onComplete = options.onComplete;
+        syncEngine.onStateChange = options.onStateChange;
+
+        const beginTimeline = () => {
+          if (!syncEngine.running || syncEngine.started) return;
+          syncEngine.started = true;
+          syncEngine.startTime = performance.now();
+          if (syncEngine.fallbackTimer !== null) { clearTimeout(syncEngine.fallbackTimer); syncEngine.fallbackTimer = null; }
+          if (syncEngine.onStateChange) syncEngine.onStateChange('reading', syncEngine.useSpeech ? '読み上げ中 (同期)' : '文字送り中');
+          tickSyncLoop();
+        };
+
+        const tickSyncLoop = () => {
+          if (!syncEngine.running) return;
+          const now = performance.now();
+          const curMode = getActiveModeSettings();
+          const offsetMs = syncEngine.useSpeech ? Number(state.settings.textOffsetMs) : 0;
+          const elapsedMs = now - syncEngine.startTime - offsetMs;
+
+          let displayIdx = 0;
+          if (syncEngine.useSpeech) {
+            const rate = Number(curMode.ttsRate) || 1.15;
+            const scale = Number(state.settings.syncScale) || 1.0;
+            const msPerMora = (getCalibratedMsPerMora() / rate) * scale;
+            let targetMora = 0;
+            if (syncEngine.onBoundaryFired) {
+              const baseMora = syncEngine.cumMora[Math.min(syncEngine.boundarySpokenIdx, syncEngine.spokenText.length)];
+              targetMora = baseMora + (Math.max(0, now - syncEngine.boundaryTime - offsetMs) / msPerMora);
+            } else {
+              targetMora = Math.max(0, elapsedMs / msPerMora);
+            }
+            let lo = 0, hi = syncEngine.spokenText.length;
+            while (lo < hi) {
+              const mid = (lo + hi + 1) >> 1;
+              if (syncEngine.cumMora[mid] <= targetMora) lo = mid;
+              else hi = mid - 1;
+            }
+            displayIdx = lo <= 0 ? 0 : (lo >= syncEngine.spokenToDisplay.length ? syncEngine.displayText.length : syncEngine.spokenToDisplay[lo - 1]);
+          } else {
+            const msPerChar = Number(curMode.indepSpeedMs) || 75;
+            displayIdx = Math.min(syncEngine.displayText.length, Math.max(0, Math.floor(elapsedMs / msPerChar)));
+          }
+
+          if (syncEngine.onProgress) syncEngine.onProgress(displayIdx, syncEngine.displayText);
+          if (displayIdx >= syncEngine.displayText.length && !syncEngine.useSpeech) {
+            syncEngine.running = false;
+            if (syncEngine.onComplete) syncEngine.onComplete(syncEngine.displayText.length);
+            return;
+          }
+          syncEngine.rafId = requestAnimationFrame(tickSyncLoop);
+        };
+
+        if (syncEngine.useSpeech) {
+          if (syncEngine.onStateChange) syncEngine.onStateChange('waiting', '音声待機中…');
+          const utter = new SpeechSynthesisUtterance(spokenText);
+          utter.lang = 'ja-JP';
+          utter.rate = Number(ms.ttsRate) || 1.15;
+          const voice = getSelectedVoice();
+          if (voice) utter.voice = voice;
+
+          utter.onstart = () => { if (syncEngine.activeUtterance === utter) beginTimeline(); };
+          utter.onboundary = ev => {
+            if (syncEngine.activeUtterance !== utter || !syncEngine.running) return;
+            if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
+              if (!syncEngine.started) beginTimeline();
+              syncEngine.onBoundaryFired = true;
+              syncEngine.boundarySpokenIdx = Math.min(ev.charIndex, syncEngine.spokenText.length);
+              syncEngine.boundaryTime = performance.now();
+              document.getElementById('boundaryActiveBadge')?.classList.remove('hidden');
+            }
+          };
+          utter.onend = () => {
+            if (syncEngine.activeUtterance !== utter) return;
+            const wasRunning = syncEngine.running;
+            const actualMs = syncEngine.started ? (performance.now() - syncEngine.startTime) : 0;
+            if (wasRunning && !syncEngine.cancelledByUser && syncEngine.started) {
+              updateVoiceCalibration(actualMs, syncEngine.totalMora, utter.rate);
+            }
+            syncEngine.running = false;
+            if (syncEngine.rafId !== null) { cancelAnimationFrame(syncEngine.rafId); syncEngine.rafId = null; }
+            if (wasRunning && !syncEngine.cancelledByUser) {
+              if (syncEngine.onProgress) syncEngine.onProgress(syncEngine.displayText.length, syncEngine.displayText);
+              if (syncEngine.onComplete) syncEngine.onComplete(syncEngine.displayText.length);
+            }
+          };
+          utter.onerror = () => { if (syncEngine.activeUtterance === utter && !syncEngine.started && syncEngine.running) beginTimeline(); };
+
+          syncEngine.activeUtterance = utter;
+          window.speechSynthesis.speak(utter);
+          syncEngine.fallbackTimer = setTimeout(() => { if (syncEngine.running && !syncEngine.started) beginTimeline(); }, 1100);
+        } else {
+          beginTimeline();
+        }
+      }
+
+      function populateVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices() || [];
+        availableVoices = [...voices].sort((a, b) => {
+          const aJa = /^ja/i.test(a.lang) ? 0 : 1, bJa = /^ja/i.test(b.lang) ? 0 : 1;
+          if (aJa !== bJa) return aJa - bJa;
+          if (a.localService !== b.localService) return a.localService ? -1 : 1;
+          return a.name.localeCompare(b.name);
+        });
+        const sel = document.getElementById('optVoiceSelect');
+        if (!sel) return;
+        const jp = availableVoices.filter(v => /^ja/i.test(v.lang));
+        const list = jp.length ? jp : availableVoices;
+        sel.innerHTML = list.length
+          ? list.map(v => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)}</option>`).join('')
+          : `<option value="">ブラウザ既定の音声</option>`;
+        if (state.settings.voiceURI && list.some(v => v.voiceURI === state.settings.voiceURI)) sel.value = state.settings.voiceURI;
+        else if (list[0]) { state.settings.voiceURI = list[0].voiceURI; sel.value = list[0].voiceURI; }
+      }
+
+      // ------------------------------------------------------------
+      // Bulletproof RFC-4180 CSV/TSV Parser & 50-Row Column Auto-Detector
+      // ------------------------------------------------------------
+      function parseDelimitedRFC4180(text) {
+        const clean = text.replace(/^\uFEFF/, '');
+        let tabs = 0, commas = 0, inQ = false;
+        for (let i = 0; i < clean.length && clean[i] !== '\n' && clean[i] !== '\r'; i++) {
+          if (clean[i] === '"') inQ = !inQ;
+          else if (!inQ) {
+            if (clean[i] === '\t') tabs++;
+            else if (clean[i] === ',') commas++;
+          }
+        }
+        const delim = (tabs > commas && tabs > 0) ? '\t' : ',';
+        const rows = [];
+        let row = [], field = '', inQuotes = false, i = 0;
+        while (i < clean.length) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (clean[i + 1] === '"') { field += '"'; i += 2; continue; }
+              inQuotes = false; i++; continue;
+            }
+            field += ch; i++; continue;
+          }
+          if (ch === '"' && field.length === 0) { inQuotes = true; i++; continue; }
+          if (ch === delim) { row.push(field); field = ''; i++; continue; }
+          if (ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; i += (clean[i + 1] === '\n') ? 2 : 1; continue; }
+          if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+          field += ch; i++;
+        }
+        if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+        return rows.filter(r => r.some(c => c.trim() !== ''));
+      }
+
+      function deriveDeckName(filename) {
+        return String(filename || '').replace(/\.(csv|tsv|txt)$/i, '').trim() || 'インポート問題集';
+      }
+
+      function analyzeParsedRows(rows, filename) {
+        if (!rows.length) return null;
+        const maxCols = Math.max(...rows.slice(0, 50).map(r => r.length));
+        const r0 = rows[0].map(c => c.trim());
+        const headerKw = /^(問題文?|question|q|解答|答え|正解|answer|a|別解|備考|注|メモ|解説|出典|問題集|no\.?|id)$/i;
+        const hasHeader = r0.filter(c => headerKw.test(c) || /問題|解答|答え|別解|備考|出典/.test(c)).length >= 2;
+        const dataRows = hasHeader ? rows.slice(1) : rows;
+        const sample = dataRows.slice(0, Math.min(50, dataRows.length));
+        if (!sample.length) return null;
+
+        const colStats = [];
+        for (let c = 0; c < maxCols; c++) {
+          const vals = sample.map(r => (r[c] || '').trim());
+          const nonEmpty = vals.filter(Boolean);
+          const avgLen = nonEmpty.length ? nonEmpty.reduce((s, v) => s + v.length, 0) / nonEmpty.length : 0;
+          const fillRate = nonEmpty.length / sample.length;
+          const idMatches = nonEmpty.filter(v => /^\s*(No\.?|Q\.?|#|第)?\d+([.\-]\d*)*\.?\s*$/i.test(v)).length;
+          const idRatio = nonEmpty.length ? idMatches / nonEmpty.length : 0;
+          const qHintRatio = nonEmpty.length ? nonEmpty.filter(v => /[、？?]|でしょう/.test(v)).length / nonEmpty.length : 0;
+          colStats.push({ idx: c, avgLen, fillRate, idRatio, qHintRatio });
+        }
+
+        const idCol = (colStats[0] && colStats[0].fillRate >= 0.7 && (colStats[0].idRatio >= 0.75 || (colStats[0].avgLen <= 6 && maxCols >= 3 && colStats[1]?.avgLen > 15))) ? 0 : -1;
+
+        let qCol = -1;
+        if (hasHeader) qCol = r0.findIndex(c => /^(問題文?|question|q)$/i.test(c) || c.includes('問題'));
+        if (qCol === -1) {
+          const cands = colStats.filter(s => s.idx !== idCol);
+          cands.sort((a, b) => (b.avgLen + b.qHintRatio * 20) - (a.avgLen + a.qHintRatio * 20));
+          qCol = cands[0] ? cands[0].idx : 0;
+        }
+
+        let aCol = -1;
+        if (hasHeader) aCol = r0.findIndex((c, i) => i !== qCol && (/^(解答|答え|正解|answer|a)$/i.test(c) || c.includes('解答') || c.includes('答え')));
+        if (aCol === -1) {
+          const afterQ = colStats.filter(s => s.idx > qCol && s.idx !== idCol);
+          if (afterQ.length) {
+            afterQ.sort((a, b) => b.fillRate - a.fillRate || a.idx - b.idx);
+            aCol = afterQ[0].idx;
+          } else {
+            const others = colStats.filter(s => s.idx !== qCol && s.idx !== idCol);
+            aCol = others[0] ? others[0].idx : Math.min(1, maxCols - 1);
+          }
+        }
+
+        let noteCol = -1;
+        if (hasHeader) noteCol = r0.findIndex((c, i) => i !== qCol && i !== aCol && /別解|備考|注|メモ|解説|note|memo/i.test(c));
+        if (noteCol === -1) {
+          const rest = colStats.filter(s => s.idx !== idCol && s.idx !== qCol && s.idx !== aCol);
+          if (rest.length) noteCol = rest[0].idx;
+        }
+
+        return {
+          filename,
+          deckName: deriveDeckName(filename),
+          category: state.globalMode === 'hard' ? 'hard' : 'basic',
+          maxCols,
+          headers: hasHeader ? r0 : Array.from({ length: maxCols }, (_, i) => `列 ${i + 1}`),
+          dataRows, qCol, aCol, noteCol
+        };
+      }
+
+      async function decodeFileSmart(file) {
+        const buf = await file.arrayBuffer();
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+        catch (_) {
+          try { return new TextDecoder('shift_jis').decode(buf); }
+          catch (__) { return new TextDecoder('utf-8', { fatal: false }).decode(buf); }
+        }
+      }
+
+      async function stageCSVFiles(fileList, autoOpenModal = false) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        let added = false;
+        for (const file of files) {
+          try {
+            const text = await decodeFileSmart(file);
+            const analyzed = analyzeParsedRows(parseDelimitedRFC4180(text), file.name);
+            if (analyzed) { state.pendingPreviews.push(analyzed); added = true; }
+            else showToast(`${file.name}: 有効な行が見つかりませんでした`, 'error');
+          } catch (_) {
+            showToast(`${file.name}: 読み込みに失敗しました`, 'error');
+          }
+        }
+        if (added) {
+          if (autoOpenModal) openDataModal();
+          else renderImportPreviewSection();
+        }
+      }
+
+      function renderImportPreviewSection() {
+        const sec = document.getElementById('importPreviewSection');
+        const stack = document.getElementById('importPreviewStack');
+        if (!state.pendingPreviews.length) { sec.classList.add('hidden'); stack.innerHTML = ''; return; }
+        sec.classList.remove('hidden');
+
+        stack.innerHTML = state.pendingPreviews.map((p, idx) => {
+          const colOpts = (sel, allowNone) => {
+            let h = allowNone ? `<option value="-1" ${sel === -1 ? 'selected' : ''}>なし</option>` : '';
+            for (let c = 0; c < p.maxCols; c++) h += `<option value="${c}" ${sel === c ? 'selected' : ''}>列${c + 1}: ${escapeHtml(p.headers[c] || '')}</option>`;
+            return h;
+          };
+          const previewRows = p.dataRows.slice(0, 3).map(r => `
+            <tr>
+              <td>${escapeHtml((r[p.qCol] || '').replace(/\r?\n/g, '').slice(0, 55))}${(r[p.qCol] || '').length > 55 ? '…' : ''}</td>
+              <td style="font-weight:800;">${escapeHtml((r[p.aCol] || '').replace(/\r?\n/g, ' '))}</td>
+              <td style="color:var(--text-secondary);">${p.noteCol >= 0 ? escapeHtml((r[p.noteCol] || '').replace(/\r?\n/g, ' / ').slice(0, 40)) : '—'}</td>
+            </tr>`).join('');
+          return `
+            <div class="preview-card">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <span class="badge badge-accent mono">${escapeHtml(p.filename)} — 検出 ${p.dataRows.length.toLocaleString()}行</span>
+                <button type="button" class="btn btn-xs btn-danger" data-remove-prev="${idx}">除外</button>
+              </div>
+              <div class="preview-controls-grid">
+                <div>
+                  <label style="display:block; font-size:11.5px; color:var(--text-secondary); margin-bottom:4px;">セット名</label>
+                  <input type="text" class="text-input" style="width:100%;" data-prev-name="${idx}" value="${escapeHtml(p.deckName)}" />
+                </div>
+                <div>
+                  <label style="display:block; font-size:11.5px; color:var(--text-secondary); margin-bottom:4px;">モード分類</label>
+                  <div class="cat-toggle-group">
+                    <button type="button" class="cat-toggle-btn ${p.category === 'basic' ? 'active-basic' : ''}" data-prev-cat="${idx}" data-cat="basic">⚡ 短文基本</button>
+                    <button type="button" class="cat-toggle-btn ${p.category === 'hard' ? 'active-hard' : ''}" data-prev-cat="${idx}" data-cat="hard">🔥 難問</button>
+                  </div>
+                </div>
+              </div>
+              <div class="preview-col-map">
+                <div><label style="display:block; font-size:11px; color:var(--text-secondary); margin-bottom:3px;">問題文列</label><select class="select-input" style="width:100%;" data-prev-col="${idx}" data-role="qCol">${colOpts(p.qCol, false)}</select></div>
+                <div><label style="display:block; font-size:11px; color:var(--text-secondary); margin-bottom:3px;">解答列</label><select class="select-input" style="width:100%;" data-prev-col="${idx}" data-role="aCol">${colOpts(p.aCol, false)}</select></div>
+                <div><label style="display:block; font-size:11px; color:var(--text-secondary); margin-bottom:3px;">備考・別解列</label><select class="select-input" style="width:100%;" data-prev-col="${idx}" data-role="noteCol">${colOpts(p.noteCol, true)}</select></div>
+              </div>
+              <table class="preview-table">
+                <thead><tr><th>問題文 (プレビュー)</th><th>解答</th><th>備考・別解</th></tr></thead>
+                <tbody>${previewRows}</tbody>
+              </table>
+            </div>`;
+        }).join('');
+
+        stack.querySelectorAll('[data-prev-name]').forEach(inp => inp.addEventListener('input', e => { state.pendingPreviews[Number(inp.dataset.prevName)].deckName = e.target.value; }));
+        stack.querySelectorAll('[data-prev-cat]').forEach(btn => btn.addEventListener('click', () => { state.pendingPreviews[Number(btn.dataset.prevCat)].category = btn.dataset.cat; renderImportPreviewSection(); }));
+        stack.querySelectorAll('[data-prev-col]').forEach(sel => sel.addEventListener('change', () => { state.pendingPreviews[Number(sel.dataset.prevCol)][sel.dataset.role] = Number(sel.value); renderImportPreviewSection(); }));
+        stack.querySelectorAll('[data-remove-prev]').forEach(btn => btn.addEventListener('click', () => { state.pendingPreviews.splice(Number(btn.dataset.removePrev), 1); renderImportPreviewSection(); }));
+      }
+
+      function commitPendingImports() {
+        if (!state.pendingPreviews.length) return;
+        const existingKeys = new Set(state.questions.map(item => `${item.source}::${item.q.trim()}`));
+        let added = 0, skipped = 0;
+        for (const p of state.pendingPreviews) {
+          const deck = (p.deckName || '').trim() || deriveDeckName(p.filename);
+          for (const r of p.dataRows) {
+            const q = (r[p.qCol] || '').replace(/\r?\n/g, '').trim();
+            const a = (r[p.aCol] || '').replace(/\r?\n/g, ' ').trim();
+            if (!q || !a) continue;
+            const note = p.noteCol >= 0 ? (r[p.noteCol] || '').replace(/\r\n/g, '\n').trim() : '';
+            const key = `${deck}::${q}`;
+            if (existingKeys.has(key)) { skipped++; continue; }
+            existingKeys.add(key);
+            state.questions.push({ id: makeQuestionId(deck, q), source: deck, category: p.category || 'basic', q, a, note, normA: normalizeAnswer(a) });
+            added++;
+          }
+        }
+        state.pendingPreviews = [];
+        renderImportPreviewSection();
+        if (added > 0) {
+          rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
+          showToast(`インポート完了 (+${added}問${skipped ? ` / 重複除外 ${skipped}問` : ''})`, 'success');
+          closeDataModal();
+        } else {
+          showToast(`新規追加はありませんでした（重複 ${skipped}問）`, 'error');
+        }
+      }
+
+      // ------------------------------------------------------------
+      // SM-2 SRS Engine
+      // ------------------------------------------------------------
+      function previewSRS(prog, rating) {
+        const ease = prog.ease || 2.5, reps = prog.reps || 0, prev = prog.intervalDays || 0;
+        if (rating === 1) return { days: 0, label: 'すぐ再出題' };
+        if (rating === 2) return { days: 1, label: '1日後' };
+        if (rating === 3) { const d = reps === 0 ? 1 : reps === 1 ? 4 : Math.max(2, Math.round(prev * ease)); return { days: d, label: `${d}日後` }; }
+        const d = reps === 0 ? 4 : Math.max(5, Math.round(Math.max(prev, 2) * ease * 1.3));
+        return { days: d, label: `${d}日後` };
+      }
+
+      function applySRSRating(qId, rating, buzzPct) {
+        const prog = { ...getProgress(qId) };
+        const now = Date.now(), DAY = 86400000;
+        prog.attempts = (prog.attempts || 0) + 1;
+        if (rating >= 2) prog.correctCount = (prog.correctCount || 0) + 1;
+        if (typeof buzzPct === 'number' && !Number.isNaN(buzzPct)) {
+          prog.lastBuzzPct = buzzPct;
+          prog.buzzSum = (prog.buzzSum || 0) + buzzPct;
+          prog.buzzCount = (prog.buzzCount || 0) + 1;
+          if (rating >= 3 && (prog.bestBuzzPct === null || buzzPct < prog.bestBuzzPct)) prog.bestBuzzPct = buzzPct;
+        }
+        const pre = previewSRS(prog, rating);
+        if (rating === 1) {
+          prog.lapses = (prog.lapses || 0) + 1; prog.reps = 0; prog.intervalDays = 0;
+          prog.ease = Math.max(1.3, (prog.ease || 2.5) - 0.2); prog.nextReview = now + 5 * 60 * 1000;
+        } else if (rating === 2) {
+          prog.reps = Math.max(1, prog.reps || 0); prog.intervalDays = 1;
+          prog.ease = Math.max(1.3, (prog.ease || 2.5) - 0.15); prog.nextReview = now + DAY;
+        } else if (rating === 3) {
+          prog.reps = (prog.reps || 0) + 1; prog.intervalDays = pre.days; prog.nextReview = now + pre.days * DAY;
+        } else {
+          prog.reps = (prog.reps || 0) + 1; prog.ease = Math.min(3.2, (prog.ease || 2.5) + 0.15);
+          prog.intervalDays = pre.days; prog.nextReview = now + pre.days * DAY;
+        }
+        prog.lastRating = rating; prog.lastReviewed = now;
+        saveProgressFor(qId, prog);
+      }
+
+      function renderFormattedNotes(noteStr) {
+        if (!noteStr || !noteStr.trim()) return '';
+        const lines = noteStr.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        return `<div class="notes-box">${lines.map(line => {
+          let cls = 'note-tag-info', tag = '備考', body = line;
+          if (/^[〇○◯◎]/.test(line)) { cls = 'note-tag-ok'; tag = '〇 別解'; body = line.replace(/^[〇○◯◎][：:\s]*/, ''); }
+          else if (/^△/.test(line)) { cls = 'note-tag-tri'; tag = '△ 要確認'; body = line.replace(/^△[：:\s]*/, ''); }
+          else if (/^[×✕✗]/.test(line)) { cls = 'note-tag-ng'; tag = '× 誤答'; body = line.replace(/^[×✕✗][：:\s]*/, ''); }
+          else if (/^英[：:]/.test(line)) { cls = 'note-tag-en'; tag = '英表記'; body = line.replace(/^英[：:\s]*/, ''); }
+          return `<div class="note-line"><span class="note-tag ${cls}">${tag}</span><span>${escapeHtml(body)}</span></div>`;
+        }).join('')}</div>`;
+      }
+
+      // ------------------------------------------------------------
+      // Global UI & Onboarding Visibility
+      // ------------------------------------------------------------
+      function applyTheme() {
+        document.documentElement.dataset.theme = state.theme;
+        document.getElementById('themeToggleBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      }
+
+      function updateGlobalUI() {
+        applyTheme();
+        document.body.dataset.mode = state.globalMode;
+        const basicCnt = state.questions.filter(q => q.category !== 'hard').length;
+        const hardCnt = state.questions.filter(q => q.category === 'hard').length;
+        document.getElementById('countBasic').textContent = basicCnt;
+        document.getElementById('countHard').textContent = hardCnt;
+        document.getElementById('countAll').textContent = state.questions.length;
+        document.querySelectorAll('#globalModeSwitcher .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.globalMode));
+
+        const hasData = state.questions.length > 0;
+        document.getElementById('zeroOnboarding').classList.toggle('hidden', hasData);
+        document.getElementById('bzFilterBar').classList.toggle('hidden', !hasData);
+        document.getElementById('bzStageCard').classList.toggle('hidden', !hasData);
+        document.getElementById('bzKbdBar').classList.toggle('hidden', !hasData);
+        updateTunerUI();
+      }
+
+      function updateTunerUI() {
+        const s = state.settings, ms = getActiveModeSettings();
+        document.getElementById('optTts').checked = s.tts;
+        document.getElementById('pillTts').classList.toggle('active', s.tts);
+        document.getElementById('ttsRateSlider').value = ms.ttsRate;
+        document.getElementById('ttsRateLabel').textContent = `${Number(ms.ttsRate).toFixed(2)}x`;
+        document.getElementById('indepSpeedSlider').value = ms.indepSpeedMs;
+        document.getElementById('indepSpeedLabel').textContent = `${ms.indepSpeedMs}ms/字`;
+        document.getElementById('textOffsetSlider').value = s.textOffsetMs;
+        document.getElementById('textOffsetLabel').textContent = `${s.textOffsetMs > 0 ? '+' : ''}${s.textOffsetMs}ms`;
+        document.getElementById('syncScaleSlider').value = s.syncScale;
+        document.getElementById('syncScaleLabel').textContent = `${Number(s.syncScale).toFixed(2)}x`;
+
+        document.getElementById('bzDisplayMode').value = s.displayMode;
+        document.getElementById('optClauseStep').checked = ms.clauseStep;
+        document.getElementById('pillClauseStep').classList.toggle('active', ms.clauseStep);
+        document.getElementById('optFurigana').checked = s.hideFurigana;
+        document.getElementById('pillFurigana').classList.toggle('active', s.hideFurigana);
+        document.getElementById('optSound').checked = s.sound;
+        document.getElementById('pillSound').classList.toggle('active', s.sound);
+
+        document.getElementById('tunerSummaryBadge').textContent = (!s.tts || s.displayMode === 'silent')
+          ? `無音 / ${ms.indepSpeedMs}ms/字`
+          : `音声ON / ${Number(ms.ttsRate).toFixed(2)}x / 補正 ${s.textOffsetMs > 0 ? '+' : ''}${s.textOffsetMs}ms`;
+      }
+
+      function getModeScopedSources() {
+        const map = new Map();
+        for (const q of getModeScopedQuestions()) map.set(q.source, (map.get(q.source) || 0) + 1);
+        return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
+      }
+
+      function getAllDecksMeta() {
+        const map = new Map();
+        for (const q of state.questions) {
+          if (!map.has(q.source)) map.set(q.source, { name: q.source, count: 0, basic: 0, hard: 0 });
+          const d = map.get(q.source); d.count++;
+          if (q.category === 'hard') d.hard++; else d.basic++;
+        }
+        return Array.from(map.values()).map(d => ({ ...d, category: d.hard > d.basic ? 'hard' : 'basic' }));
+      }
+
+      function populateSourceSelect(id, val) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const sources = getModeScopedSources();
+        const total = getModeScopedQuestions().length;
+        el.innerHTML = `<option value="ALL">すべて (${total}問)</option>` +
+          sources.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${s.count}問)</option>`).join('');
+        el.value = (val === 'ALL' || sources.some(s => s.name === val)) ? val : 'ALL';
+      }
+
+      function refreshAllFilters() {
+        populateSourceSelect('bzSourceFilter', state.bz.source);
+        populateSourceSelect('frSourceFilter', state.fr.source);
+        populateSourceSelect('rvSourceFilter', state.rv.source);
+        populateSourceSelect('anSourceFilter', state.an.source);
+        state.bz.source = document.getElementById('bzSourceFilter').value;
+        state.fr.source = document.getElementById('frSourceFilter').value;
+        state.rv.source = document.getElementById('rvSourceFilter').value;
+        state.an.source = document.getElementById('anSourceFilter').value;
+      }
+
+      function resetAllQueues() { buildBuzzerQueue(); buildFrontQueue(); buildReverseQueue(); }
+
+      // ------------------------------------------------------------
+      // TAB 1: 早押し道場
+      // ------------------------------------------------------------
+      function stopThinkingTimer() {
+        if (state.bz.thinkTimerId) { clearInterval(state.bz.thinkTimerId); state.bz.thinkTimerId = null; }
+      }
+
+      function startThinkingTimer() {
+        stopThinkingTimer();
+        const sec = getActiveModeSettings().thinkSec || 4;
+        state.bz.thinkTotalMs = sec * 1000;
+        state.bz.thinkRemainMs = state.bz.thinkTotalMs;
+        const started = performance.now();
+        state.bz.thinkTimerId = setInterval(() => {
+          const left = Math.max(0, state.bz.thinkTotalMs - (performance.now() - started));
+          state.bz.thinkRemainMs = left;
+          const fill = document.getElementById('bzThinkFill'), lbl = document.getElementById('bzThinkLabel');
+          if (fill) fill.style.width = `${(left / state.bz.thinkTotalMs) * 100}%`;
+          if (lbl) lbl.textContent = left > 0 ? `シンキングタイム: ${(left / 1000).toFixed(1)}秒` : '時間切れ！解答を確認してください';
+          if (left <= 0) stopThinkingTimer();
+        }, 60);
+      }
+
+      function buildBuzzerQueue() {
+        stopThinkingTimer(); stopSyncEngine(true);
+        const bz = state.bz;
+        bz.srsPoolSize = 0; bz.srsNextDue = 0;
+        if (bz.customQueueIds?.length) {
+          bz.queue = bz.customQueueIds.filter(id => questionById.has(id));
+          bz.index = 0; bz.phase = 'idle'; bz.revealIdx = 0; bz.buzzIdx = 0; return;
+        }
+        let pool = getModeScopedQuestions().filter(q => bz.source === 'ALL' || q.source === bz.source);
+        const now = Date.now();
+        if (bz.queueMode === 'new') pool = shuffleArray(pool.filter(q => !state.progress[q.id]?.lastReviewed));
+        else if (bz.queueMode === 'slow') pool = pool.filter(q => (state.progress[q.id]?.bestBuzzPct ?? 0) > 65);
+        else if (bz.queueMode === 'wrong') pool = pool.filter(q => (state.progress[q.id]?.lapses || 0) > 0 || state.progress[q.id]?.lastRating === 1);
+        else if (bz.queueMode === 'random') pool = shuffleArray(pool);
+        else {
+          const due = [], fresh = [], up = [];
+          for (const q of pool) {
+            const p = state.progress[q.id];
+            if (!p || !p.lastReviewed) fresh.push(q);
+            else if (p.nextReview <= now) due.push(q);
+            else up.push(q);
+          }
+          due.sort((a, b) => getProgress(a.id).nextReview - getProgress(b.id).nextReview);
+          // 期限の来ていない問題は出さない（復習間隔を守る）。新規は1セッション SRS_NEW_PER_SESSION 問まで。
+          bz.srsPoolSize = pool.length;
+          bz.srsNextDue = up.reduce((min, q) => { const t = getProgress(q.id).nextReview; return (!min || t < min) ? t : min; }, 0);
+          pool = [...due, ...shuffleArray(fresh).slice(0, SRS_NEW_PER_SESSION)];
+        }
+        bz.queue = pool.map(q => q.id);
+        bz.index = 0; bz.phase = 'idle'; bz.revealIdx = 0; bz.buzzIdx = 0;
+      }
+
+      function getCurrentBuzzerQ() {
+        const id = state.bz.queue[state.bz.index];
+        return id ? questionById.get(id) : null;
+      }
+
+      function startReadingBuzzer() {
+        const q = getCurrentBuzzerQ();
+        if (!q) return;
+        stopThinkingTimer();
+        const ms = getActiveModeSettings();
+        const disp = getDisplayQuestion(q.q);
+
+        if (ms.clauseStep) {
+          stopSyncEngine(true);
+          state.bz.clauseStops = getClauseStops(disp);
+          state.bz.clauseCursor = 0;
+          state.bz.revealIdx = state.bz.clauseStops[0];
+          state.bz.buzzIdx = state.bz.revealIdx;
+          state.bz.phase = 'reading';
+          state.bz.statusText = `読点ステップ (1/${state.bz.clauseStops.length})`;
+          renderBuzzerStage();
+          return;
+        }
+
+        const useSpeech = state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
+        state.bz.phase = useSpeech ? 'waiting' : 'reading';
+        state.bz.statusText = useSpeech ? '音声待機中…' : '文字送り中';
+        state.bz.revealIdx = 0; state.bz.buzzIdx = 0;
+        renderBuzzerStage();
+
+        startSyncEngine(q.q, {
+          useSpeech,
+          onStateChange: (phase, label) => {
+            state.bz.phase = phase; state.bz.statusText = label;
+            const pill = document.getElementById('bzStatusPill');
+            if (pill) pill.textContent = label;
+          },
+          onProgress: (displayIdx, displayText) => {
+            state.bz.revealIdx = displayIdx;
+            const pct = Math.round((displayIdx / Math.max(1, displayText.length)) * 100);
+            const fill = document.getElementById('bzProgressFill');
+            if (fill) fill.style.width = `${pct}%`;
+            const cnt = document.getElementById('bzLiveCharCount');
+            if (cnt) cnt.textContent = `${displayIdx} / ${displayText.length}字 (${pct}%)`;
+            if (state.settings.displayMode !== 'blind') {
+              const el = document.getElementById('bzLiveText');
+              if (el) el.innerHTML = `${escapeHtml(displayText.slice(0, displayIdx))}<span class="reading-cursor"></span>`;
+            }
+          },
+          onComplete: len => {
+            state.bz.revealIdx = len; state.bz.buzzIdx = len;
+            state.bz.phase = 'buzzed'; state.bz.statusText = '読み切り';
+            startThinkingTimer(); renderBuzzerStage();
+          }
+        });
+      }
+
+      function stepNextClause() {
+        if (!getActiveModeSettings().clauseStep || state.bz.phase !== 'reading') return;
+        if (state.bz.clauseCursor < state.bz.clauseStops.length - 1) {
+          state.bz.clauseCursor++;
+          state.bz.revealIdx = state.bz.clauseStops[state.bz.clauseCursor];
+          state.bz.buzzIdx = state.bz.revealIdx;
+          state.bz.statusText = `読点ステップ (${state.bz.clauseCursor + 1}/${state.bz.clauseStops.length})`;
+          renderBuzzerStage();
+        } else {
+          triggerBuzz();
+        }
+      }
+
+      // 解答表示後のリプレイ用: 画面の状態を変えずに音声だけ読み直す
+      function replayAudioOnly(rawQ) {
+        if (!('speechSynthesis' in window)) { showToast('このブラウザは音声読み上げに対応していません', 'error'); return; }
+        stopSyncEngine(true);
+        const utter = new SpeechSynthesisUtterance(buildSpeechAndDisplayMap(rawQ).spokenText);
+        utter.lang = 'ja-JP';
+        utter.rate = Number(getActiveModeSettings().ttsRate) || 1.15;
+        const voice = getSelectedVoice();
+        if (voice) utter.voice = voice;
+        window.speechSynthesis.speak(utter);
+      }
+
+      function triggerBuzz() {
+        const q = getCurrentBuzzerQ();
+        if (!q || (state.bz.phase !== 'reading' && state.bz.phase !== 'waiting')) return;
+        stopSyncEngine(true); playSound('buzz');
+        state.bz.buzzIdx = Math.max(1, state.bz.revealIdx);
+        state.bz.phase = 'buzzed'; state.bz.statusText = '早押し停止';
+        startThinkingTimer(); renderBuzzerStage();
+      }
+
+      function revealBuzzerAnswer() {
+        if (!getCurrentBuzzerQ()) return;
+        stopThinkingTimer(); stopSyncEngine(true);
+        state.bz.phase = 'revealed'; renderBuzzerStage();
+      }
+
+      function rateBuzzerQuestion(rating) {
+        const q = getCurrentBuzzerQ();
+        if (!q || state.bz.phase !== 'revealed') return;
+        const disp = getDisplayQuestion(q.q);
+        const buzzPct = Math.min(100, Math.max(1, Math.round((state.bz.buzzIdx / Math.max(1, disp.length)) * 100)));
+        if (rating === 1) {
+          playSound('wrong'); state.bz.streak = 0;
+          state.bz.queue.splice(Math.min(state.bz.queue.length, state.bz.index + 3), 0, q.id);
+        } else { playSound('correct'); state.bz.streak++; }
+        applySRSRating(q.id, rating, buzzPct);
+        advanceBuzzer(true);
+      }
+
+      function advanceBuzzer(autoStart = false) {
+        stopThinkingTimer(); stopSyncEngine(true);
+        if (state.bz.index < state.bz.queue.length - 1) {
+          state.bz.index++;
+          if (autoStart) startReadingBuzzer();
+          else { state.bz.phase = 'idle'; state.bz.revealIdx = 0; renderBuzzerStage(); }
+        } else { state.bz.phase = 'done'; renderBuzzerStage(); }
+      }
+
+      function setIdealSlash(qId, charIdx, totalLen) {
+        const prog = { ...getProgress(qId) };
+        const clamped = Math.max(1, Math.min(totalLen, charIdx));
+        prog.idealSlashIdx = clamped;
+        prog.idealSlashLen = totalLen;
+        prog.idealSlashPct = Math.round((clamped / Math.max(1, totalLen)) * 100);
+        saveProgressFor(qId, prog);
+        showToast(`理想スラッシュを ${clamped}文字目 (${prog.idealSlashPct}%) に設定しました`, 'success');
+        renderBuzzerStage();
+      }
+
+      function renderRevealedTextWithSlashes(displayStr, buzzIdx, idealIdx) {
+        let html = '';
+        for (let i = 0; i < displayStr.length; i++) {
+          const unrev = i >= buzzIdx ? ' char-unrevealed' : '';
+          html += `<span class="char-clickable${unrev}" data-char-idx="${i + 1}" title="クリックで理想スラッシュ (${i + 1}文字目)">${escapeHtml(displayStr[i])}</span>`;
+          if (i + 1 === buzzIdx) html += `<span class="slash-buzz" title="今回の押し位置">/</span>`;
+          if (idealIdx && i + 1 === idealIdx) html += `<span class="slash-ideal" title="理想スラッシュ">/</span>`;
+        }
+        return html;
+      }
+
+      function renderBuzzerStage() {
+        if (!state.questions.length) return;
+        const container = document.getElementById('bzStageCard');
+        const customBanner = document.getElementById('customQueueBanner');
+        customBanner.classList.toggle('hidden', !state.bz.customQueueIds);
+        if (state.bz.customQueueIds) document.getElementById('customQueueLabel').textContent = state.bz.customQueueLabel;
+
+        if (!state.bz.queue.length && !state.bz.customQueueIds && state.bz.queueMode === 'srs' && state.bz.srsPoolSize > 0) {
+          const next = state.bz.srsNextDue
+            ? new Date(state.bz.srsNextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : '';
+          container.innerHTML = `<div class="empty-state"><h3>🎉 いまやるべき復習は完了！</h3><p>期限の来た問題も新規問題もありません。${next ? `次の復習は ${escapeHtml(next)} ごろです。` : ''}</p><button type="button" class="btn btn-primary" id="bzGoRandomBtn">ランダムで練習する</button></div>`;
+          document.getElementById('bzGoRandomBtn').addEventListener('click', () => {
+            state.bz.queueMode = 'random'; document.getElementById('bzQueueMode').value = 'random';
+            buildBuzzerQueue(); renderBuzzerStage();
+          });
+          return;
+        }
+        if (!state.bz.queue.length) {
+          container.innerHTML = `<div class="empty-state"><h3>この条件に一致する問題がありません</h3><button type="button" class="btn btn-primary" id="bzFallbackBtn">スマート復習に戻す</button></div>`;
+          document.getElementById('bzFallbackBtn').addEventListener('click', () => {
+            state.bz.queueMode = 'srs'; state.bz.source = 'ALL'; state.bz.customQueueIds = null;
+            document.getElementById('bzQueueMode').value = 'srs'; refreshAllFilters(); buildBuzzerQueue(); renderBuzzerStage();
+          });
+          return;
+        }
+        if (state.bz.phase === 'done') {
+          container.innerHTML = `<div class="empty-state"><h3>セッション完了！</h3><p>${state.bz.queue.length}問を走り切りました。</p><button type="button" class="btn btn-primary" id="bzRestartBtn">新しいキューで続ける</button></div>`;
+          document.getElementById('bzRestartBtn').addEventListener('click', () => {
+            state.bz.customQueueIds = null; buildBuzzerQueue();
+            if (state.bz.queue.length) startReadingBuzzer(); else renderBuzzerStage();
+          });
+          return;
+        }
+
+        const q = getCurrentBuzzerQ(), prog = getProgress(q.id), ms = getActiveModeSettings();
+        const disp = getDisplayQuestion(q.q), totalLen = Math.max(1, disp.length);
+        const curPct = Math.round((state.bz.revealIdx / totalLen) * 100);
+        const buzzPct = Math.min(100, Math.max(1, Math.round((state.bz.buzzIdx / totalLen) * 100)));
+        const idealIdx = resolveIdealIdx(prog, totalLen);
+        const idealPct = idealIdx ? Math.round((idealIdx / totalLen) * 100) : null;
+
+        let qBoxHtml = '';
+        if (state.bz.phase === 'idle') {
+          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div><span class="kbd">Space</span> または下のボタンで出題開始</div></div>`;
+        } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
+          qBoxHtml = state.settings.displayMode === 'blind' && !ms.clauseStep
+            ? `<div class="blind-indicator"><div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><div style="font-weight:800;">ブラインド聴覚モード再生中…</div></div>`
+            : `<div class="question-text" id="bzLiveText">${escapeHtml(disp.slice(0, state.bz.revealIdx))}<span class="reading-cursor"></span></div>`;
+        } else if (state.bz.phase === 'buzzed') {
+          qBoxHtml = state.settings.displayMode === 'blind' && !ms.clauseStep
+            ? `<div class="question-text"><span style="color:var(--accent); font-weight:800;">早押し停止！（${state.bz.buzzIdx}字 / ${buzzPct}%）</span></div>`
+            : `<div class="question-text">${escapeHtml(disp.slice(0, state.bz.buzzIdx))}<span class="slash-buzz">/</span></div>`;
+        } else if (state.bz.phase === 'revealed') {
+          qBoxHtml = `
+            <div class="question-text" id="bzSlashableText">${renderRevealedTextWithSlashes(disp, state.bz.buzzIdx, idealIdx)}</div>
+            <div class="slash-legend">
+              <span><span class="slash-buzz" style="font-size:11px;">/</span> 今回の押し (${state.bz.buzzIdx}字・${buzzPct}%)</span>
+              <span><span class="slash-ideal" style="font-size:11px;">/</span> 理想スラッシュ ${idealIdx ? `(${idealIdx}字・${idealPct}%)` : '(未設定)'} — <strong>文字クリックで設定</strong></span>
+            </div>`;
+        }
+
+        let thinkHtml = '';
+        if (state.bz.phase === 'buzzed') {
+          const pct = Math.max(0, Math.min(100, (state.bz.thinkRemainMs / Math.max(1, state.bz.thinkTotalMs)) * 100));
+          thinkHtml = `<div class="think-timer-wrap"><div class="think-timer-head"><span id="bzThinkLabel">シンキングタイム: ${(state.bz.thinkRemainMs / 1000).toFixed(1)}秒</span><span class="mono">${ms.thinkSec}秒</span></div><div class="think-timer-track"><div class="think-timer-fill" id="bzThinkFill" style="width:${pct}%"></div></div></div>`;
+        }
+
+        let actionHtml = '';
+        if (state.bz.phase === 'idle') {
+          actionHtml = `<button type="button" class="buzzer-btn" id="bzStartBtn">出題スタート <span class="kbd">Space</span></button>`;
+        } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
+          actionHtml = ms.clauseStep
+            ? `<div class="action-row-dual"><button type="button" class="buzzer-btn" id="bzBuzzBtn">早押し！ <span class="kbd">Space</span></button><button type="button" class="btn btn-soft" id="bzNextClauseBtn" style="padding:14px 18px;">次の読点へ <span class="kbd">S</span></button></div>`
+            : `<button type="button" class="buzzer-btn" id="bzBuzzBtn">早押し！ <span class="kbd">Space</span></button>`;
+        } else if (state.bz.phase === 'buzzed') {
+          actionHtml = `<button type="button" class="buzzer-btn secondary-action" id="bzRevealBtn">解答を見る <span class="kbd">Enter</span></button>`;
+        } else if (state.bz.phase === 'revealed') {
+          const p1 = previewSRS(prog, 1), p2 = previewSRS(prog, 2), p3 = previewSRS(prog, 3), p4 = previewSRS(prog, 4);
+          actionHtml = `
+            <div class="answer-panel">
+              <div class="answer-head">
+                <div><div class="answer-label">ANSWER</div><div class="answer-main">${escapeHtml(q.a)}</div></div>
+                <button type="button" class="btn btn-xs" id="bzMoveCatBtn">${q.category === 'hard' ? '⚡ 短文基本へ' : '🔥 難問へ'}</button>
+              </div>
+              <div class="buzz-metrics">
+                <span>今回の押し位置: <strong class="mono">${buzzPct}% (${state.bz.buzzIdx}/${totalLen}字)</strong></span>
+              </div>
+              ${renderFormattedNotes(q.note)}
+              <div class="memo-box">
+                <div class="memo-box-head"><span>📝 マイ記憶フック・解説メモ</span><span style="font-size:11px; color:var(--text-muted);" id="bzMemoSavedStatus">自動保存</span></div>
+                <textarea class="memo-textarea" id="bzMemoInput" placeholder="語呂合わせ・関連知識・確定ワードをメモ...">${escapeHtml(prog.memo || '')}</textarea>
+              </div>
+              <div class="srs-grid">
+                <button type="button" class="srs-btn srs-again" data-rate="1"><span class="srs-btn-title"><span class="kbd">1</span> 誤答/知らない</span><span class="srs-btn-sub">${p1.label}</span></button>
+                <button type="button" class="srs-btn srs-hard" data-rate="2"><span class="srs-btn-title"><span class="kbd">2</span> 遅押し/不安</span><span class="srs-btn-sub">${p2.label}</span></button>
+                <button type="button" class="srs-btn srs-good" data-rate="3"><span class="srs-btn-title"><span class="kbd">3</span> 正解</span><span class="srs-btn-sub">${p3.label}</span></button>
+                <button type="button" class="srs-btn srs-perfect" data-rate="4"><span class="srs-btn-title"><span class="kbd">4</span> 即押し完璧</span><span class="srs-btn-sub">${p4.label}</span></button>
+              </div>
+            </div>`;
+        }
+
+        container.innerHTML = `
+          <div class="stage-meta">
+            <div class="stage-meta-left">
+              <span class="badge ${q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${q.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</span>
+              <span class="badge badge-source">${escapeHtml(q.source)}</span>
+              <span class="badge badge-accent mono">${state.bz.index + 1} / ${state.bz.queue.length}</span>
+              <span class="badge badge-emerald mono" id="bzStatusPill">${escapeHtml(state.bz.statusText)}</span>
+              <span class="mono" id="bzLiveCharCount" style="font-size:12px; color:var(--text-secondary);">${state.bz.revealIdx} / ${totalLen}字 (${curPct}%)</span>
+            </div>
+            <div class="stage-meta-right">
+              <span class="badge badge-amber mono">連続: ${state.bz.streak}</span>
+              <button type="button" class="btn btn-xs" id="bzReplayBtn" title="リプレイ">🔊</button>
+              <button type="button" class="btn btn-xs" id="bzSkipBtn">スキップ</button>
+              <button type="button" class="star-btn ${prog.favorite ? 'active' : ''}" id="bzFavBtn" title="お気に入り">★</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-fill" id="bzProgressFill" style="width:${state.bz.phase === 'revealed' ? buzzPct : curPct}%"></div>
+            ${idealPct ? `<div class="progress-ideal-marker" style="left:${idealPct}%" title="理想スラッシュ (${idealPct}%)"></div>` : ''}
+          </div>
+          <div class="question-box">${qBoxHtml}</div>
+          ${thinkHtml}${actionHtml}`;
+
+        document.getElementById('bzStartBtn')?.addEventListener('click', startReadingBuzzer);
+        document.getElementById('bzBuzzBtn')?.addEventListener('click', triggerBuzz);
+        document.getElementById('bzNextClauseBtn')?.addEventListener('click', stepNextClause);
+        document.getElementById('bzRevealBtn')?.addEventListener('click', revealBuzzerAnswer);
+        document.getElementById('bzReplayBtn').addEventListener('click', () => {
+          if (state.bz.phase === 'revealed') replayAudioOnly(q.q); else startReadingBuzzer();
+        });
+        document.getElementById('bzSkipBtn').addEventListener('click', () => advanceBuzzer(state.bz.phase === 'reading'));
+        document.getElementById('bzFavBtn').addEventListener('click', () => { const p = { ...getProgress(q.id) }; p.favorite = !p.favorite; saveProgressFor(q.id, p); renderBuzzerStage(); });
+        document.getElementById('bzMoveCatBtn')?.addEventListener('click', () => {
+          q.category = q.category === 'hard' ? 'basic' : 'hard'; persistState(); updateGlobalUI(); refreshAllFilters(); renderBuzzerStage();
+        });
+        document.getElementById('bzMemoInput')?.addEventListener('input', e => {
+          const p = { ...getProgress(q.id) }; p.memo = e.target.value; saveProgressFor(q.id, p);
+          const st = document.getElementById('bzMemoSavedStatus'); if (st) st.textContent = '保存済 ✓';
+        });
+        document.getElementById('bzSlashableText')?.addEventListener('click', e => {
+          const t = e.target.closest('.char-clickable'); if (t) setIdealSlash(q.id, Number(t.dataset.charIdx), totalLen);
+        });
+        container.querySelectorAll('.srs-btn').forEach(btn => btn.addEventListener('click', () => rateBuzzerQuestion(Number(btn.dataset.rate))));
+      }
+
+      function launchCustomBuzzerQueue(ids, label) {
+        state.bz.customQueueIds = ids; state.bz.customQueueLabel = label;
+        buildBuzzerQueue(); switchTab('buzzer'); startReadingBuzzer();
+      }
+
+      // ------------------------------------------------------------
+      // TAB 2: 前フリ特訓 / TAB 3: クロス比較 / TAB 4: 逆引き連想 / TAB 5: 分析
+      // ------------------------------------------------------------
+      function buildFrontQueue() {
+        let pool = getModeScopedQuestions().filter(q => state.fr.source === 'ALL' || q.source === state.fr.source);
+        if (state.fr.orderMode === 'weak') {
+          pool = shuffleArray(pool).sort((a, b) => {
+            const pa = getProgress(a.id), pb = getProgress(b.id);
+            return (pa.frontTotal ? pa.frontOk / pa.frontTotal : 0.35) - (pb.frontTotal ? pb.frontOk / pb.frontTotal : 0.35);
+          });
+        } else if (state.fr.orderMode === 'random') pool = shuffleArray(pool);
+        state.fr.queue = pool.map(q => q.id); state.fr.index = 0; state.fr.step = 0;
+      }
+
+      function rateFrontDrill(choice) {
+        const id = state.fr.queue[state.fr.index]; if (!id) return;
+        const p = { ...getProgress(id) }; p.frontTotal = (p.frontTotal || 0) + 1;
+        if (choice === 3) { p.frontOk = (p.frontOk || 0) + 1; saveProgressFor(id, p); applySRSRating(id, 4, null); playSound('correct'); }
+        else if (choice === 2) { saveProgressFor(id, p); applySRSRating(id, 3, null); playSound('correct'); }
+        else { saveProgressFor(id, p); applySRSRating(id, 1, null); playSound('wrong'); }
+        if (state.fr.index < state.fr.queue.length - 1) { state.fr.index++; state.fr.step = 0; }
+        else { showToast('前フリ特訓を一周しました！', 'success'); buildFrontQueue(); }
+        renderFrontStage();
+      }
+
+      function renderFrontStage() {
+        let ok = 0, tot = 0;
+        for (const q of getModeScopedQuestions()) { const p = state.progress[q.id]; if (p) { ok += p.frontOk || 0; tot += p.frontTotal || 0; } }
+        document.getElementById('frAccuracyBadge').textContent = tot ? `前フリ確定率: ${Math.round(ok / tot * 100)}% (${ok}/${tot})` : '前フリ確定率: --%';
+        const card = document.getElementById('frStageCard');
+        if (!state.fr.queue.length) { card.innerHTML = `<div class="empty-state"><h3>問題がありません</h3><p>CSVを読み込むと前フリ特訓が利用できます。</p></div>`; return; }
+        const q = questionById.get(state.fr.queue[state.fr.index]);
+        const { front, back } = splitLeadIn(getDisplayQuestion(q.q));
+        const textHtml = state.fr.step === 0
+          ? `<span class="clause-front">${escapeHtml(front)}</span><span class="clause-hidden">後フリ（${back.length}文字）を隠しています…</span>`
+          : `<span class="clause-front">${escapeHtml(front)}</span>${escapeHtml(back)}`;
+        const actionHtml = state.fr.step < 2
+          ? `<button type="button" class="buzzer-btn" id="frNextBtn">${state.fr.step === 0 ? '後フリを見る' : '解答を見る'} <span class="kbd">Space</span></button>`
+          : `<div class="answer-panel"><div class="answer-label">ANSWER</div><div class="answer-main">${escapeHtml(q.a)}</div>${renderFormattedNotes(q.note)}<div class="srs-grid" style="grid-template-columns:repeat(3,1fr);"><button type="button" class="srs-btn srs-again" data-fr="1"><span class="srs-btn-title"><span class="kbd">1</span> 分からなかった</span></button><button type="button" class="srs-btn srs-hard" data-fr="2"><span class="srs-btn-title"><span class="kbd">2</span> 後フリで判明</span></button><button type="button" class="srs-btn srs-perfect" data-fr="3"><span class="srs-btn-title"><span class="kbd">3</span> 前フリで確定</span></button></div></div>`;
+        card.innerHTML = `<div class="stage-meta"><div class="stage-meta-left"><span class="badge badge-source">${escapeHtml(q.source)}</span><span class="badge badge-accent mono">${state.fr.index + 1} / ${state.fr.queue.length}</span></div></div><div class="question-box"><div class="question-text">${textHtml}</div></div>${actionHtml}`;
+        document.getElementById('frNextBtn')?.addEventListener('click', () => { state.fr.step++; renderFrontStage(); });
+        card.querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => rateFrontDrill(Number(b.dataset.fr))));
+      }
+
+      function buildModeScopedGroups() {
+        const map = new Map();
+        for (const q of getModeScopedQuestions()) {
+          if (!q.normA) continue;
+          if (!map.has(q.normA)) map.set(q.normA, []);
+          map.get(q.normA).push(q);
+        }
+        return map;
+      }
+
+      function getFilteredCrossGroups() {
+        const kw = state.cr.search.trim().toLowerCase(), map = buildModeScopedGroups(), groups = [];
+        for (const [normA, items] of map.entries()) {
+          if (items.length < 2) continue;
+          const uniqueSources = new Set(items.map(i => i.source));
+          if (state.cr.multiOnly && uniqueSources.size < 2) continue;
+          if (kw && !items.some(i => i.a.toLowerCase().includes(kw) || i.q.toLowerCase().includes(kw))) continue;
+          groups.push({ normA, answer: items[0].a, items, sourceCount: uniqueSources.size });
+        }
+        groups.sort((a, b) => (b.sourceCount - a.sourceCount) || (b.items.length - a.items.length));
+        return groups;
+      }
+
+      function renderCrossTab() {
+        const groups = getFilteredCrossGroups();
+        document.getElementById('crStatsText').innerHTML = `表示中の重複解答グループ: <strong class="mono" style="color:var(--accent);">${groups.length}</strong> 件`;
+        const container = document.getElementById('crListContainer');
+        if (!groups.length) { container.innerHTML = `<div class="card empty-state"><h3>該当する重複解答が見つかりません</h3><p>複数セットを読み込むと、同じ解答の切り口の違いを並べて比較できます。</p></div>`; return; }
+        container.innerHTML = groups.slice(0, state.cr.pageLimit).map(g => `
+          <div class="cross-card">
+            <div class="cross-card-head">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><strong style="font-size:16px;">${escapeHtml(g.answer)}</strong><span class="badge badge-accent">${g.sourceCount}集・${g.items.length}問</span></div>
+              <button type="button" class="btn btn-soft btn-sm" data-drill="${escapeHtml(g.normA)}">この解答群を早押し演習</button>
+            </div>
+            <div>${g.items.map(item => { const sp = splitLeadIn(item.q); return `<div class="cross-row"><div><span class="badge badge-source">${escapeHtml(item.source)}</span></div><div><span class="front-highlight">${escapeHtml(sp.front)}</span>${escapeHtml(sp.back)}${item.note ? renderFormattedNotes(item.note) : ''}</div></div>`; }).join('')}</div>
+          </div>`).join('');
+        const map = buildModeScopedGroups();
+        container.querySelectorAll('[data-drill]').forEach(btn => btn.addEventListener('click', () => {
+          const items = map.get(btn.dataset.drill) || [];
+          if (items.length) launchCustomBuzzerQueue(shuffleArray(items.map(i => i.id)), `同解答演習：「${items[0].a}」`);
+        }));
+      }
+
+      function buildReverseQueue() {
+        const map = buildModeScopedGroups(), list = [];
+        for (const [normA, items] of map.entries()) {
+          const filtered = state.rv.source === 'ALL' ? items : items.filter(i => i.source === state.rv.source);
+          if (!filtered.length) continue;
+          if (state.rv.filterMode === 'multi' && filtered.length < 2) continue;
+          const rp = state.reverseProgress[normA];
+          if (state.rv.filterMode === 'weak' && (!rp || rp.lastScore === 3)) continue;
+          list.push({ normA, answer: filtered[0].a, items: filtered });
+        }
+        state.rv.groups = shuffleArray(list); state.rv.index = 0; state.rv.flipped = false;
+      }
+
+      function rateReverseCard(score) {
+        const g = state.rv.groups[state.rv.index]; if (!g) return;
+        state.reverseProgress[g.normA] = { lastScore: score, updatedAt: Date.now() }; persistState();
+        playSound(score === 1 ? 'wrong' : 'correct');
+        if (score === 1) state.rv.groups.splice(Math.min(state.rv.groups.length, state.rv.index + 3), 0, g);
+        if (state.rv.index < state.rv.groups.length - 1) { state.rv.index++; state.rv.flipped = false; }
+        else { showToast('逆引き連想を一周しました！', 'success'); buildReverseQueue(); }
+        renderReverseStage();
+      }
+
+      function renderReverseStage() {
+        const card = document.getElementById('rvStageCard');
+        if (!state.rv.groups.length) { card.innerHTML = `<div class="empty-state"><h3>対象の解答がありません</h3></div>`; return; }
+        const g = state.rv.groups[state.rv.index];
+        const body = !state.rv.flipped
+          ? `<p style="color:var(--text-secondary); font-size:13.5px; margin:8px 0 22px;">この解答を導く<strong>前フリ・定番キーワード</strong>を頭の中で列挙してください</p><button type="button" class="buzzer-btn" id="rvFlipBtn" style="max-width:400px; margin:0 auto;">前フリ・収録問題を見る <span class="kbd">Space</span></button>`
+          : `<div class="reverse-list">${g.items.map(i => { const sp = splitLeadIn(i.q); return `<div class="reverse-q-item"><span class="badge badge-source" style="margin-bottom:6px;">${escapeHtml(i.source)}</span><div><span class="front-highlight">${escapeHtml(sp.front)}</span>${escapeHtml(sp.back)}</div></div>`; }).join('')}</div><div class="srs-grid" style="grid-template-columns:repeat(3,1fr);"><button type="button" class="srs-btn srs-again" data-rv="1"><span class="srs-btn-title"><span class="kbd">1</span> 出てこない</span></button><button type="button" class="srs-btn srs-hard" data-rv="2"><span class="srs-btn-title"><span class="kbd">2</span> 一部だけ</span></button><button type="button" class="srs-btn srs-perfect" data-rv="3"><span class="srs-btn-title"><span class="kbd">3</span> 完璧に連想</span></button></div>`;
+        card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span class="badge badge-accent mono">${state.rv.index + 1} / ${state.rv.groups.length}</span><span class="badge badge-emerald">収録 ${g.items.length}問</span></div><div class="answer-label" style="margin-top:12px;">TARGET ANSWER</div><div class="reverse-answer-big">${escapeHtml(g.answer)}</div>${body}`;
+        document.getElementById('rvFlipBtn')?.addEventListener('click', () => { state.rv.flipped = true; renderReverseStage(); });
+        card.querySelectorAll('[data-rv]').forEach(b => b.addEventListener('click', () => rateReverseCard(Number(b.dataset.rv))));
+      }
+
+      function renderAnalyticsTab() {
+        const scoped = getModeScopedQuestions(), total = scoped.length, now = Date.now();
+        let studied = 0, due = 0, totalAtt = 0, totalCor = 0, buzzSum = 0, buzzCnt = 0;
+        for (const q of scoped) {
+          const p = state.progress[q.id];
+          if (p && p.lastReviewed) {
+            studied++;
+            if (p.nextReview <= now) due++;
+            totalAtt += p.attempts || 0; totalCor += p.correctCount || 0;
+            buzzSum += p.buzzSum || 0; buzzCnt += p.buzzCount || 0;
+          }
+        }
+        document.getElementById('kpiGrid').innerHTML = `
+          <div class="kpi-card"><div class="kpi-label">登録問題数</div><div class="kpi-value">${total.toLocaleString()}</div><div class="kpi-sub">現在のモード</div></div>
+          <div class="kpi-card"><div class="kpi-label">学習済み率</div><div class="kpi-value">${total ? Math.round(studied / total * 100) : 0}%</div><div class="kpi-sub">${studied} / ${total}問</div></div>
+          <div class="kpi-card"><div class="kpi-label">累計正答率</div><div class="kpi-value">${totalAtt ? Math.round(totalCor / totalAtt * 100) : '--'}%</div><div class="kpi-sub">${totalCor}/${totalAtt}</div></div>
+          <div class="kpi-card"><div class="kpi-label">平均押し位置</div><div class="kpi-value">${buzzCnt ? Math.round(buzzSum / buzzCnt) + '%' : '--'}</div><div class="kpi-sub">全回答平均</div></div>
+          <div class="kpi-card"><div class="kpi-label">今日の要復習</div><div class="kpi-value" style="color:${due ? 'var(--accent)' : 'var(--text-primary)'};">${due}</div><div class="kpi-sub">SRS期限到来</div></div>`;
+
+        const kw = state.an.search.trim().toLowerCase();
+        const rows = scoped.filter(q => {
+          if (state.an.source !== 'ALL' && q.source !== state.an.source) return false;
+          const p = state.progress[q.id];
+          if (state.an.status === 'new' && p?.lastReviewed) return false;
+          if (state.an.status === 'weak' && (!p || (!p.lapses && p.lastRating !== 1))) return false;
+          if (state.an.status === 'slow' && (!p || (p.bestBuzzPct ?? 0) <= 65)) return false;
+          if (state.an.status === 'memo' && !p?.memo) return false;
+          if (kw && !(q.q.toLowerCase().includes(kw) || q.a.toLowerCase().includes(kw) || (p?.memo && p.memo.toLowerCase().includes(kw)))) return false;
+          return true;
+        });
+
+        const totalPages = Math.max(1, Math.ceil(rows.length / state.an.perPage));
+        state.an.page = Math.min(state.an.page, totalPages);
+        const pageRows = rows.slice((state.an.page - 1) * state.an.perPage, state.an.page * state.an.perPage);
+
+        const tbody = document.getElementById('anTableBody');
+        tbody.innerHTML = pageRows.length ? pageRows.map(q => {
+          const p = getProgress(q.id), disp = getDisplayQuestion(q.q), sIdx = resolveIdealIdx(p, Math.max(1, disp.length));
+          const qHtml = (sIdx && sIdx < disp.length) ? `${escapeHtml(disp.slice(0, sIdx))}<span class="slash-ideal" style="font-size:11px;">/</span>${escapeHtml(disp.slice(sIdx))}` : escapeHtml(disp);
+          const acc = p.attempts ? `${Math.round(p.correctCount / p.attempts * 100)}%` : '--';
+          const avgB = p.buzzCount ? `${Math.round(p.buzzSum / p.buzzCount)}%` : '--';
+          return `<tr>
+            <td><span class="badge ${q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${q.category === 'hard' ? '🔥' : '⚡'} ${escapeHtml(q.source)}</span></td>
+            <td>${qHtml}${p.memo ? `<div style="font-size:11.5px; color:var(--accent); margin-top:4px;">📝 ${escapeHtml(p.memo)}</div>` : ''}</td>
+            <td style="font-weight:800;">${escapeHtml(q.a)}</td>
+            <td class="mono">${acc}</td>
+            <td class="mono">${avgB}</td>
+            <td><button type="button" class="btn btn-soft btn-xs" data-practice="${escapeHtml(q.id)}">練習</button></td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--text-muted);">該当する問題はありません</td></tr>`;
+
+        tbody.querySelectorAll('[data-practice]').forEach(btn => btn.addEventListener('click', () => {
+          const idx = rows.findIndex(r => r.id === btn.dataset.practice);
+          const ids = idx >= 0 ? rows.slice(idx).map(r => r.id) : [btn.dataset.practice];
+          launchCustomBuzzerQueue(ids, `一覧から練習 (${ids.length}問)`);
+        }));
+
+        document.getElementById('anPagination').innerHTML = `
+          <span>全 <strong class="mono">${rows.length.toLocaleString()}</strong> 件</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="btn btn-xs" id="anPrev" ${state.an.page <= 1 ? 'disabled' : ''}>← 前へ</button>
+            <span class="mono">${state.an.page} / ${totalPages}</span>
+            <button type="button" class="btn btn-xs" id="anNext" ${state.an.page >= totalPages ? 'disabled' : ''}>次へ →</button>
+          </div>`;
+        document.getElementById('anPrev').addEventListener('click', () => { state.an.page--; renderAnalyticsTab(); });
+        document.getElementById('anNext').addEventListener('click', () => { state.an.page++; renderAnalyticsTab(); });
+      }
+
+      // ------------------------------------------------------------
+      // Modal & Set Management
+      // ------------------------------------------------------------
+      function renderModalDatasets() {
+        const list = document.getElementById('modalDatasetList');
+        const decks = getAllDecksMeta();
+        const smallDecks = decks.filter(d => d.count <= 5);
+        const cleanBtn = document.getElementById('cleanupSmallDecksBtn');
+        cleanBtn.textContent = armedKey === 'cleanSmall'
+          ? `本当に削除する (${smallDecks.length}件)`
+          : `🧹 5問以下の細切れセットを一括削除 (${smallDecks.length}件)`;
+        cleanBtn.classList.toggle('btn-danger', armedKey === 'cleanSmall');
+
+        list.innerHTML = decks.length ? decks.map(d => {
+          const delKey = `del_${d.name}`;
+          return `
+            <div class="dataset-row">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong>${escapeHtml(d.name)}</strong>
+                <span class="mono" style="color:var(--text-secondary); font-size:12px;">${d.count.toLocaleString()}問</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-xs ${d.category === 'hard' ? 'btn-amber' : 'btn-soft'}" data-toggle-cat="${escapeHtml(d.name)}">${d.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</button>
+                <button type="button" class="btn btn-xs ${armedKey === delKey ? 'btn-danger' : ''}" data-del-src="${escapeHtml(d.name)}">${armedKey === delKey ? '本当に削除' : '削除'}</button>
+              </div>
+            </div>`;
+        }).join('') : `<div style="color:var(--text-muted); font-size:13px;">まだ問題集が読み込まれていません</div>`;
+
+        list.querySelectorAll('[data-toggle-cat]').forEach(btn => btn.addEventListener('click', () => {
+          const src = btn.dataset.toggleCat;
+          const next = (decks.find(d => d.name === src)?.category === 'hard') ? 'basic' : 'hard';
+          state.questions.forEach(q => { if (q.source === src) q.category = next; });
+          persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
+        }));
+        list.querySelectorAll('[data-del-src]').forEach(btn => btn.addEventListener('click', () => {
+          const src = btn.dataset.delSrc, key = `del_${src}`;
+          if (armedKey !== key) { armedKey = key; renderModalDatasets(); return; }
+          armedKey = null;
+          state.questions = state.questions.filter(q => q.source !== src);
+          rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
+          showToast(`「${src}」を削除しました`, 'info');
+        }));
+      }
+
+      function renderRestoreConfirm() {
+        const box = document.getElementById('restoreConfirm');
+        box.classList.toggle('hidden', !pendingRestore);
+        if (pendingRestore) {
+          document.getElementById('restoreConfirmText').innerHTML =
+            `⚠️ 現在の <strong>${state.questions.length.toLocaleString()}問</strong> と学習履歴がすべて、バックアップの <strong>${pendingRestore.questions.length.toLocaleString()}問</strong> で置き換えられます。元に戻せません。`;
+        }
+      }
+
+      function applyRestore(data) {
+        state.questions = data.questions; state.progress = data.progress || {}; state.reverseProgress = data.reverseProgress || {};
+        if (data.settings) state.settings = { ...state.settings, ...data.settings };
+        pendingRestore = null; renderRestoreConfirm();
+        rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
+        showToast(`復元完了 (${state.questions.length}問)`, 'success');
+      }
+
+      function openDataModal() {
+        stopThinkingTimer(); stopSyncEngine(true); armedKey = null;
+        pendingRestore = null; renderRestoreConfirm();
+        document.getElementById('resetAllBtn').textContent = '全問題・学習履歴を完全に削除 (0問に戻す)';
+        renderImportPreviewSection(); renderModalDatasets();
+        document.getElementById('dataModal').classList.add('open');
+      }
+      function closeDataModal() { armedKey = null; document.getElementById('dataModal').classList.remove('open'); }
+
+      function switchTab(tab) {
+        stopThinkingTimer(); stopSyncEngine(true);
+        state.activeTab = tab;
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+        renderActiveTab();
+      }
+
+      function renderActiveTab() {
+        if (!state.questions.length && state.activeTab === 'buzzer') return;
+        if (state.activeTab === 'buzzer') renderBuzzerStage();
+        else if (state.activeTab === 'front') renderFrontStage();
+        else if (state.activeTab === 'cross') renderCrossTab();
+        else if (state.activeTab === 'reverse') renderReverseStage();
+        else if (state.activeTab === 'analytics') renderAnalyticsTab();
+      }
+
+      // ------------------------------------------------------------
+      // Feedback (GitHub Issues / optional external form)
+      // ------------------------------------------------------------
+      function getFeedbackRepoUrl() {
+        if (FEEDBACK_REPO) return `https://github.com/${FEEDBACK_REPO}`;
+        const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+        if (!m) return null;
+        const seg = location.pathname.split('/').filter(Boolean)[0];
+        const repo = (seg && !/\.html?$/i.test(seg)) ? seg : `${m[1]}.github.io`;
+        return `https://github.com/${m[1]}/${repo}`;
+      }
+
+      function buildEnvInfo() {
+        return [
+          `- バージョン: ${APP_VERSION}`,
+          `- ブラウザ: ${navigator.userAgent}`,
+          `- 画面幅: ${window.innerWidth}px / テーマ: ${state.theme}`,
+          `- 音声読み上げ: ${state.settings.tts ? 'ON' : 'OFF'} / 表示モード: ${state.settings.displayMode}`
+        ].join('\n');
+      }
+
+      function buildIssueUrl(repoUrl, kind) {
+        const env = buildEnvInfo();
+        const tpl = kind === 'bug'
+          ? { title: '[バグ] ', body: `## 何が起きましたか\n\n\n## 再現手順\n1. \n2. \n\n## 期待していた動作\n\n\n## 動作環境（自動入力）\n${env}\n\n※ 市販問題集の問題文・解答は貼らないでください` }
+          : { title: '[要望・コメント] ', body: `## 内容\n\n\n## 動作環境（自動入力）\n${env}` };
+        return `${repoUrl}/issues/new?title=${encodeURIComponent(tpl.title)}&body=${encodeURIComponent(tpl.body)}`;
+      }
+
+      function openFeedbackModal() {
+        stopThinkingTimer(); stopSyncEngine(true);
+        const repoUrl = getFeedbackRepoUrl();
+        const opt = (href, icon, title, sub) => `<a class="feedback-option" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="feedback-option-icon">${icon}</span><span><span class="feedback-option-title">${title}</span><span class="feedback-option-sub">${sub}</span></span></a>`;
+        let html = '';
+        if (repoUrl) {
+          html += opt(buildIssueUrl(repoUrl, 'bug'), '🐞', 'バグを報告する', 'GitHub Issue を作成（GitHubアカウントが必要）');
+          html += opt(buildIssueUrl(repoUrl, 'idea'), '💡', '要望・コメントを送る', '機能のアイデアや感想を GitHub Issue で');
+          html += opt(`${repoUrl}/issues`, '📋', 'これまでの報告を見る', '既知の不具合・対応状況を確認');
+        }
+        if (FEEDBACK_FORM_URL) {
+          html += opt(FEEDBACK_FORM_URL, '✉️', 'フォームから送る', 'GitHubアカウントなしで送信できます');
+        }
+        if (!html) {
+          html = `<div style="font-size:13px; color:var(--text-secondary);">フィードバック窓口は、このページを GitHub Pages で公開すると自動で有効になります。</div>`;
+        }
+        document.getElementById('feedbackOptions').innerHTML = html;
+        document.getElementById('feedbackModal').classList.add('open');
+      }
+      function closeFeedbackModal() { document.getElementById('feedbackModal').classList.remove('open'); }
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', e => {
+        if (document.getElementById('feedbackModal').classList.contains('open')) { if (e.key === 'Escape') closeFeedbackModal(); return; }
+        if (document.getElementById('dataModal').classList.contains('open')) { if (e.key === 'Escape') closeDataModal(); return; }
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key.toLowerCase();
+
+        if (state.activeTab === 'buzzer' && state.questions.length) {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (state.bz.phase === 'idle') startReadingBuzzer();
+            else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') triggerBuzz();
+            else if (state.bz.phase === 'buzzed') revealBuzzerAnswer();
+          } else if (e.key === 'Enter' && state.bz.phase === 'buzzed') {
+            e.preventDefault(); revealBuzzerAnswer();
+          } else if (state.bz.phase === 'revealed' && ['1', '2', '3', '4'].includes(key)) {
+            e.preventDefault(); rateBuzzerQuestion(Number(key));
+          } else if (key === 's' && getActiveModeSettings().clauseStep && state.bz.phase === 'reading') {
+            e.preventDefault(); stepNextClause();
+          }
+        } else if (state.activeTab === 'front' && state.fr.queue.length) {
+          if (e.code === 'Space' && state.fr.step < 2) { e.preventDefault(); state.fr.step++; renderFrontStage(); }
+          else if (state.fr.step === 2 && ['1', '2', '3'].includes(key)) { e.preventDefault(); rateFrontDrill(Number(key)); }
+        } else if (state.activeTab === 'reverse' && state.rv.groups.length) {
+          if (e.code === 'Space' && !state.rv.flipped) { e.preventDefault(); state.rv.flipped = true; renderReverseStage(); }
+          else if (state.rv.flipped && ['1', '2', '3'].includes(key)) { e.preventDefault(); rateReverseCard(Number(key)); }
+        }
+      });
+
+      // Bind All Events
+      function bindEvents() {
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); persistState();
+        });
+        document.getElementById('globalModeSwitcher').addEventListener('click', e => {
+          const btn = e.target.closest('.mode-btn');
+          if (!btn) return;
+          stopThinkingTimer(); stopSyncEngine(true);
+          state.globalMode = btn.dataset.mode; state.bz.customQueueIds = null;
+          updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderActiveTab();
+        });
+        document.getElementById('navTabs').addEventListener('click', e => {
+          const btn = e.target.closest('.nav-tab'); if (btn) switchTab(btn.dataset.tab);
+        });
+
+        document.getElementById('openFeedbackBtn').addEventListener('click', openFeedbackModal);
+        document.getElementById('footerFeedbackBtn').addEventListener('click', openFeedbackModal);
+        document.getElementById('closeFeedbackBtn').addEventListener('click', closeFeedbackModal);
+        document.getElementById('feedbackModal').addEventListener('click', e => { if (e.target.id === 'feedbackModal') closeFeedbackModal(); });
+        document.getElementById('openDataModalBtn').addEventListener('click', openDataModal);
+        document.getElementById('onboardOpenModalBtn').addEventListener('click', openDataModal);
+        document.getElementById('closeDataModalBtn').addEventListener('click', closeDataModal);
+        document.getElementById('dataModal').addEventListener('click', e => { if (e.target.id === 'dataModal') closeDataModal(); });
+
+        // Onboarding Dropzone + Modal Dropzone + File Picker
+        const onModalFiles = e => { if (e.target.files?.length) stageCSVFiles(e.target.files, false); e.target.value = ''; };
+        document.getElementById('csvFileOverlay').addEventListener('change', onModalFiles);
+        document.getElementById('csvFileInputBtn').addEventListener('change', onModalFiles);
+        document.getElementById('onboardFileOverlay').addEventListener('change', e => { if (e.target.files?.length) stageCSVFiles(e.target.files, true); e.target.value = ''; });
+
+        ['csvDropzone', 'onboardDropzone'].forEach(id => {
+          const dz = document.getElementById(id);
+          dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+          dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+          dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files?.length) stageCSVFiles(e.dataTransfer.files, id === 'onboardDropzone'); });
+        });
+
+        document.getElementById('togglePasteBtn').addEventListener('click', () => {
+          const h = document.getElementById('pasteBody').classList.toggle('hidden');
+          document.getElementById('togglePasteBtn').textContent = h ? '貼り付け欄を開く' : '閉じる';
+        });
+        document.getElementById('previewPasteBtn').addEventListener('click', () => {
+          const raw = document.getElementById('pasteCsvArea').value;
+          const deck = document.getElementById('pasteDeckName').value.trim() || '貼り付け問題集';
+          if (!raw.trim()) { showToast('テキストを貼り付けてください', 'error'); return; }
+          const analyzed = analyzeParsedRows(parseDelimitedRFC4180(raw), deck);
+          if (analyzed) { state.pendingPreviews.push(analyzed); renderImportPreviewSection(); document.getElementById('pasteCsvArea').value = ''; }
+          else showToast('有効な行が検出できませんでした', 'error');
+        });
+        document.getElementById('cancelPreviewBtn').addEventListener('click', () => { state.pendingPreviews = []; renderImportPreviewSection(); });
+        document.getElementById('commitImportBtn').addEventListener('click', commitPendingImports);
+
+        document.getElementById('cleanupSmallDecksBtn').addEventListener('click', () => {
+          const small = new Set(getAllDecksMeta().filter(d => d.count <= 5).map(d => d.name));
+          if (!small.size) { showToast('5問以下の細切れセットはありません', 'info'); return; }
+          if (armedKey !== 'cleanSmall') { armedKey = 'cleanSmall'; renderModalDatasets(); return; }
+          armedKey = null;
+          state.questions = state.questions.filter(q => !small.has(q.source));
+          rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
+          showToast(`${small.size}件の細切れセットを削除しました`, 'success');
+        });
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ version: 1, questions: state.questions, progress: state.progress, reverseProgress: state.reverseProgress, settings: state.settings }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = `quizdojo_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          showToast('JSONバックアップを保存しました', 'success');
+        });
+        document.getElementById('jsonFileInput').addEventListener('change', async e => {
+          const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+          try {
+            const data = JSON.parse(await f.text());
+            if (!Array.isArray(data.questions)) throw new Error();
+            if (state.questions.length) { pendingRestore = data; renderRestoreConfirm(); }
+            else applyRestore(data);
+          } catch (_) { showToast('JSONの読み込みに失敗しました', 'error'); }
+        });
+
+        document.getElementById('restoreConfirmBtn').addEventListener('click', () => { if (pendingRestore) applyRestore(pendingRestore); });
+        document.getElementById('restoreCancelBtn').addEventListener('click', () => { pendingRestore = null; renderRestoreConfirm(); });
+
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+          if (armedKey !== 'resetAll') { armedKey = 'resetAll'; document.getElementById('resetAllBtn').textContent = 'もう一度クリックして完全初期化を確定'; return; }
+          armedKey = null; document.getElementById('resetAllBtn').textContent = '全問題・学習履歴を完全に削除 (0問に戻す)';
+          state.questions = []; state.progress = {}; state.reverseProgress = {};
+          rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
+          showToast('全データを初期化しました (0問)', 'info');
+        });
+
+        // Dojo & Tuner Controls
+        document.getElementById('bzSourceFilter').addEventListener('change', e => { state.bz.source = e.target.value; state.bz.customQueueIds = null; buildBuzzerQueue(); renderBuzzerStage(); });
+        document.getElementById('bzQueueMode').addEventListener('change', e => { state.bz.queueMode = e.target.value; state.bz.customQueueIds = null; buildBuzzerQueue(); renderBuzzerStage(); });
+        document.getElementById('bzDisplayMode').addEventListener('change', e => { state.settings.displayMode = e.target.value; if (e.target.value === 'blind') state.settings.tts = true; updateTunerUI(); persistState(); renderBuzzerStage(); });
+        document.getElementById('optClauseStep').addEventListener('change', e => { getActiveModeSettings().clauseStep = e.target.checked; updateTunerUI(); persistState(); renderBuzzerStage(); });
+        document.getElementById('optFurigana').addEventListener('change', e => { state.settings.hideFurigana = e.target.checked; updateTunerUI(); persistState(); renderBuzzerStage(); });
+        document.getElementById('optSound').addEventListener('change', e => { state.settings.sound = e.target.checked; updateTunerUI(); persistState(); });
+        document.getElementById('bzReshuffleBtn').addEventListener('click', () => { buildBuzzerQueue(); renderBuzzerStage(); });
+        document.getElementById('clearCustomQueueBtn').addEventListener('click', () => { state.bz.customQueueIds = null; buildBuzzerQueue(); renderBuzzerStage(); });
+
+        document.getElementById('tunerToggleBtn').addEventListener('click', () => {
+          const h = document.getElementById('tunerBody').classList.toggle('hidden');
+          document.getElementById('tunerChevron').textContent = h ? '▼ 開く' : '▲ 閉じる';
+        });
+        document.getElementById('optTts').addEventListener('change', e => { state.settings.tts = e.target.checked; if (!e.target.checked) stopSyncEngine(true); updateTunerUI(); persistState(); });
+        document.getElementById('optVoiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; persistState(); });
+        document.getElementById('ttsRateSlider').addEventListener('input', e => { getActiveModeSettings().ttsRate = Number(e.target.value); updateTunerUI(); persistState(); });
+        document.getElementById('indepSpeedSlider').addEventListener('input', e => { getActiveModeSettings().indepSpeedMs = Number(e.target.value); updateTunerUI(); persistState(); });
+        document.getElementById('textOffsetSlider').addEventListener('input', e => { state.settings.textOffsetMs = Number(e.target.value); updateTunerUI(); persistState(); });
+        document.getElementById('syncScaleSlider').addEventListener('input', e => { state.settings.syncScale = Number(e.target.value); updateTunerUI(); persistState(); });
+
+        document.getElementById('tunerTestBtn').addEventListener('click', () => {
+          const textEl = document.getElementById('tunerTestText'), statusEl = document.getElementById('tunerTestStatus');
+          startSyncEngine(GENERIC_SYNC_TEST_PHRASE, {
+            useSpeech: state.settings.tts,
+            onStateChange: (_, l) => { statusEl.textContent = l; },
+            onProgress: (idx, disp) => {
+              const lit = escapeHtml(disp.slice(0, Math.max(0, idx - 1)));
+              const cur = idx > 0 && idx <= disp.length ? `<span class="cur">${escapeHtml(disp[idx - 1])}</span>` : '';
+              textEl.innerHTML = `<span class="lit">${lit}</span>${cur}${escapeHtml(disp.slice(idx))}`;
+            },
+            onComplete: () => { statusEl.textContent = 'テスト完了'; }
+          });
+        });
+        document.getElementById('tunerTestStopBtn').addEventListener('click', () => {
+          stopSyncEngine(true);
+          document.getElementById('tunerTestStatus').textContent = '停止';
+          document.getElementById('tunerTestText').textContent = GENERIC_SYNC_TEST_PHRASE;
+        });
+
+        // Other Tabs
+        document.getElementById('frSourceFilter').addEventListener('change', e => { state.fr.source = e.target.value; buildFrontQueue(); renderFrontStage(); });
+        document.getElementById('frOrderMode').addEventListener('change', e => { state.fr.orderMode = e.target.value; buildFrontQueue(); renderFrontStage(); });
+        document.getElementById('frResetQueueBtn').addEventListener('click', () => { buildFrontQueue(); renderFrontStage(); });
+        document.getElementById('crSearchInput').addEventListener('input', e => { state.cr.search = e.target.value; renderCrossTab(); });
+        document.getElementById('crMultiOnly').addEventListener('change', e => { state.cr.multiOnly = e.target.checked; document.getElementById('pillCrossMulti').classList.toggle('active', e.target.checked); renderCrossTab(); });
+        document.getElementById('crLaunchAllBtn').addEventListener('click', () => {
+          const ids = shuffleArray(getFilteredCrossGroups().flatMap(g => g.items.map(i => i.id)));
+          if (ids.length) launchCustomBuzzerQueue(ids, `重複解答シャッフル演習 (${ids.length}問)`);
+        });
+        document.getElementById('rvSourceFilter').addEventListener('change', e => { state.rv.source = e.target.value; buildReverseQueue(); renderReverseStage(); });
+        document.getElementById('rvFilterMode').addEventListener('change', e => { state.rv.filterMode = e.target.value; buildReverseQueue(); renderReverseStage(); });
+        document.getElementById('rvShuffleBtn').addEventListener('click', () => { buildReverseQueue(); renderReverseStage(); });
+        document.getElementById('anSearchInput').addEventListener('input', e => { state.an.search = e.target.value; state.an.page = 1; renderAnalyticsTab(); });
+        document.getElementById('anSourceFilter').addEventListener('change', e => { state.an.source = e.target.value; state.an.page = 1; renderAnalyticsTab(); });
+        document.getElementById('anStatusFilter').addEventListener('change', e => { state.an.status = e.target.value; state.an.page = 1; renderAnalyticsTab(); });
+
+        if ('speechSynthesis' in window) {
+          populateVoices();
+          window.speechSynthesis.addEventListener('voiceschanged', populateVoices);
+        }
+        window.addEventListener('beforeunload', () => { stopThinkingTimer(); stopSyncEngine(true); });
+      }
+
+      loadState();
+      updateGlobalUI();
+      refreshAllFilters();
+      resetAllQueues();
+      bindEvents();
+      renderActiveTab();
+    })();
+  </script>
+</body>
+</html>
