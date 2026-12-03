@@ -1157,7 +1157,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.8.1';
+      const APP_VERSION = '1.8.2';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1199,6 +1199,9 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.8.2', date: '2026-12-04', items: [
+          ['improve', '音声つきのとき、文字が声より少し早く出ていたのを調整（0.1秒遅らせました）。細かい好みは「設定」の「タイミング補正」で合わせられます']
+        ] },
         { v: '1.8.1', date: '2026-12-04', items: [
           ['add', '💬 フィードバックに、GitHubアカウントなしで送れるフォームを追加（匿名OK）']
         ] },
@@ -1291,6 +1294,7 @@
           ['improve', 'バックアップから復元するとき、上書き前に確認を出すように']
         ] }
       ];
+      const BASE_AUDIO_LATENCY_MS = 100; // 音声の出始めの遅れの見積もり
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1752,7 +1756,8 @@
           if (!syncEngine.running) return;
           const now = performance.now();
           const curMode = getActiveModeSettings();
-          const offsetMs = syncEngine.useSpeech ? Number(state.settings.textOffsetMs) : 0;
+          // 「読み上げ開始」の合図から実際に声が聞こえるまでの遅れぶん、文字を少し遅らせる（設定のタイミング補正はこの上に足される）
+          const offsetMs = syncEngine.useSpeech ? Number(state.settings.textOffsetMs) + BASE_AUDIO_LATENCY_MS : 0;
           const elapsedMs = now - syncEngine.startTime - offsetMs;
 
           let displayIdx = 0;
