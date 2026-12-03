@@ -323,12 +323,6 @@
       gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
     }
     .stage-meta-left, .stage-meta-right { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-    .star-btn {
-      border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text-muted);
-      width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; font-size: 15px;
-    }
-    .star-btn.active { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
-
     .progress-wrap {
       position: relative; height: 8px; background: var(--bg-elevated);
       border: 1px solid var(--border); border-radius: 99px; overflow: visible; margin-bottom: 14px;
@@ -466,10 +460,6 @@
     .cross-row:first-child { border-top: none; }
     .front-highlight { background: var(--accent-soft); border-bottom: 1px solid var(--accent-border); padding: 0 2px; border-radius: 3px; }
 
-    .reverse-card { padding: 28px 24px; text-align: center; }
-    .reverse-answer-big { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 900; color: var(--text-primary); margin: 12px 0; }
-    .reverse-list { text-align: left; margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
-    .reverse-q-item { padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border); }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
     .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; }
@@ -629,7 +619,6 @@
       font-family: var(--font-serif); font-weight: 600;
       font-size: clamp(1.25rem, 2.6vw, 1.6rem); line-height: 2; letter-spacing: 0.03em;
     }
-    .reverse-answer-big { font-family: var(--font-serif); letter-spacing: 0.04em; }
 
     .buzzer-btn {
       background: var(--accent); color: var(--accent-ink); border-radius: 14px; min-height: 66px;
@@ -737,7 +726,6 @@
         <button class="nav-tab active" data-tab="buzzer" role="tab">早押し道場</button>
         <button class="nav-tab" data-tab="front" role="tab">前フリ特訓</button>
         <button class="nav-tab" data-tab="cross" role="tab">同解答クロス比較</button>
-        <button class="nav-tab" data-tab="reverse" role="tab">逆引き連想</button>
         <button class="nav-tab" data-tab="analytics" role="tab">問題一覧・分析</button>
       </nav>
     </div>
@@ -773,7 +761,6 @@
           <select id="bzQueueMode" class="select-input">
             <option value="srs">スマート復習 (SRS優先)</option>
             <option value="random">ランダム</option>
-            <option value="new">未出題優先</option>
             <option value="slow">遅押し改善 (&gt;65%)</option>
             <option value="wrong">誤答復習</option>
           </select>
@@ -782,9 +769,6 @@
             <option value="blind">ブラインド聴覚 (音声のみ)</option>
             <option value="silent">無音 (文字のみ)</option>
           </select>
-          <label class="toggle-pill" id="pillClauseStep" title="読点「、」ごとに1フレーズずつ表示 (Sキー)">
-            <input type="checkbox" id="optClauseStep" /> 読点ステップ送り
-          </label>
           <label class="toggle-pill" id="pillFurigana">
             <input type="checkbox" id="optFurigana" /> ふりがな非表示
           </label>
@@ -845,14 +829,6 @@
               <div class="tuner-slider-labels"><span>← 文字を早める</span><span>0ms</span><span>遅らせる →</span></div>
             </div>
 
-            <div class="tuner-item">
-              <div class="tuner-item-head">
-                <span>追従スピード倍率</span>
-                <span class="mono" id="syncScaleLabel" style="color:var(--accent);">1.00x</span>
-              </div>
-              <input type="range" id="syncScaleSlider" class="range-slider" min="0.70" max="1.40" step="0.02" value="1.00" />
-              <div class="tuner-slider-labels"><span>0.70x 速く</span><span>1.00x</span><span>1.40x ゆっくり</span></div>
-            </div>
           </div>
 
           <div class="tuner-test-box">
@@ -883,7 +859,6 @@
       <div class="kbd-hint-bar" id="bzKbdBar">
         <span class="kbd-hint-item"><span class="kbd">Space</span> 開始 / 早押し</span>
         <span class="kbd-hint-item"><span class="kbd">Enter</span> 解答表示</span>
-        <span class="kbd-hint-item"><span class="kbd">S</span> 読点ステップ送り</span>
         <span class="kbd-hint-item"><span class="kbd">1</span> 不正解 <span class="kbd">2</span> 正解</span>
       </div>
     </section>
@@ -920,22 +895,6 @@
         <div style="font-size:12.5px; color:var(--text-secondary);" id="crStatsText"></div>
       </div>
       <div id="crListContainer" class="cross-grid"></div>
-    </section>
-
-    <!-- TAB 4: 逆引き連想 -->
-    <section id="tab-reverse" class="tab-section hidden">
-      <div class="filter-bar">
-        <div class="filter-row">
-          <select id="rvSourceFilter" class="select-input"></select>
-          <select id="rvFilterMode" class="select-input">
-            <option value="all">すべての解答</option>
-            <option value="multi">複数収録の解答のみ (2問以上)</option>
-            <option value="weak">要復習のみ</option>
-          </select>
-          <button type="button" class="btn btn-sm" id="rvShuffleBtn" style="margin-left:auto;">シャッフル</button>
-        </div>
-      </div>
-      <div class="card reverse-card" id="rvStageCard"></div>
     </section>
 
     <!-- TAB 5: 問題一覧・分析 -->
@@ -1030,7 +989,6 @@
         <div style="border-top:1px solid var(--border); padding-top:14px;">
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <span style="font-size:13.5px; font-weight:800;">📚 登録済みセットの管理</span>
-            <button type="button" class="btn btn-amber btn-xs" id="cleanupSmallDecksBtn">🧹 5問以下の細切れセットを一括削除</button>
           </div>
           <div class="dataset-list" id="modalDatasetList"></div>
         </div>
@@ -1095,7 +1053,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.2.1';
+      const APP_VERSION = '1.3.0';
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1106,8 +1064,8 @@
       const FEEDBACK_FORM_URL = '';
 
       const DEFAULT_MODE_SETTINGS = {
-        basic: { indepSpeedMs: 75, ttsRate: 1.15, clauseStep: false },
-        hard:  { indepSpeedMs: 92, ttsRate: 1.00, clauseStep: false }
+        basic: { indepSpeedMs: 75, ttsRate: 1.15 },
+        hard:  { indepSpeedMs: 92, ttsRate: 1.00 }
       };
 
       const state = {
@@ -1122,7 +1080,6 @@
           tts: true,
           voiceURI: '',
           textOffsetMs: 0,
-          syncScale: 1.00,
           voiceCalibration: {},
           displayMode: 'normal',
           hideFurigana: false,
@@ -1134,12 +1091,10 @@
         bz: {
           source: 'ALL', queueMode: 'srs', customQueueIds: null, customQueueLabel: '',
           queue: [], index: 0, phase: 'idle', statusText: '待機中',
-          revealIdx: 0, buzzIdx: 0, streak: 0,
-          clauseStops: [], clauseCursor: 0
+          revealIdx: 0, buzzIdx: 0
         },
         fr: { source: 'ALL', orderMode: 'weak', queue: [], index: 0, step: 0 },
         cr: { search: '', multiOnly: true, pageLimit: 60 },
-        rv: { source: 'ALL', filterMode: 'all', groups: [], index: 0, flipped: false },
         an: { search: '', source: 'ALL', status: 'all', page: 1, perPage: 50 }
       };
 
@@ -1223,15 +1178,6 @@
           cum[i + 1] = sum;
         }
         return { cum, totalMora: Math.max(0.5, sum) };
-      }
-
-      function getClauseStops(text) {
-        const stops = [];
-        for (let i = 0; i < text.length; i++) {
-          if (text[i] === '、' && i > 2) stops.push(i + 1);
-        }
-        if (!stops.length || stops[stops.length - 1] < text.length) stops.push(text.length);
-        return stops;
       }
 
       function splitLeadIn(text) {
@@ -1385,7 +1331,7 @@
           ease: 2.5, intervalDays: 0, nextReview: 0, reps: 0, lapses: 0,
           attempts: 0, correctCount: 0, buzzSum: 0, buzzCount: 0,
           bestBuzzPct: null, lastBuzzPct: null, idealSlashPct: null, idealSlashIdx: null,
-          frontOk: 0, frontTotal: 0, favorite: false, memo: '', lastRating: null, lastReviewed: 0
+          frontOk: 0, frontTotal: 0, memo: '', lastRating: null, lastReviewed: 0
         };
       }
 
@@ -1477,8 +1423,7 @@
           let displayIdx = 0;
           if (syncEngine.useSpeech) {
             const rate = Number(curMode.ttsRate) || 1.15;
-            const scale = Number(state.settings.syncScale) || 1.0;
-            const msPerMora = (getCalibratedMsPerMora() / rate) * scale;
+            const msPerMora = getCalibratedMsPerMora() / rate;
             let targetMora = 0;
             if (syncEngine.onBoundaryFired) {
               const baseMora = syncEngine.cumMora[Math.min(syncEngine.boundarySpokenIdx, syncEngine.spokenText.length)];
@@ -1882,12 +1827,8 @@
         document.getElementById('indepSpeedLabel').textContent = `${ms.indepSpeedMs}ms/字`;
         document.getElementById('textOffsetSlider').value = s.textOffsetMs;
         document.getElementById('textOffsetLabel').textContent = `${s.textOffsetMs > 0 ? '+' : ''}${s.textOffsetMs}ms`;
-        document.getElementById('syncScaleSlider').value = s.syncScale;
-        document.getElementById('syncScaleLabel').textContent = `${Number(s.syncScale).toFixed(2)}x`;
 
         document.getElementById('bzDisplayMode').value = s.displayMode;
-        document.getElementById('optClauseStep').checked = ms.clauseStep;
-        document.getElementById('pillClauseStep').classList.toggle('active', ms.clauseStep);
         document.getElementById('optFurigana').checked = s.hideFurigana;
         document.getElementById('pillFurigana').classList.toggle('active', s.hideFurigana);
         document.getElementById('optSound').checked = s.sound;
@@ -1927,15 +1868,13 @@
       function refreshAllFilters() {
         populateSourceSelect('bzSourceFilter', state.bz.source);
         populateSourceSelect('frSourceFilter', state.fr.source);
-        populateSourceSelect('rvSourceFilter', state.rv.source);
         populateSourceSelect('anSourceFilter', state.an.source);
         state.bz.source = document.getElementById('bzSourceFilter').value;
         state.fr.source = document.getElementById('frSourceFilter').value;
-        state.rv.source = document.getElementById('rvSourceFilter').value;
         state.an.source = document.getElementById('anSourceFilter').value;
       }
 
-      function resetAllQueues() { buildBuzzerQueue(); buildFrontQueue(); buildReverseQueue(); }
+      function resetAllQueues() { buildBuzzerQueue(); buildFrontQueue(); }
 
       // ------------------------------------------------------------
       // TAB 1: 早押し道場
@@ -1950,8 +1889,7 @@
         }
         let pool = getModeScopedQuestions().filter(q => bz.source === 'ALL' || q.source === bz.source);
         const now = Date.now();
-        if (bz.queueMode === 'new') pool = shuffleArray(pool.filter(q => !state.progress[q.id]?.lastReviewed));
-        else if (bz.queueMode === 'slow') pool = pool.filter(q => (state.progress[q.id]?.bestBuzzPct ?? 0) > 65);
+        if (bz.queueMode === 'slow') pool = pool.filter(q => (state.progress[q.id]?.bestBuzzPct ?? 0) > 65);
         else if (bz.queueMode === 'wrong') pool = pool.filter(q => (state.progress[q.id]?.lapses || 0) > 0 || state.progress[q.id]?.lastRating === 1);
         else if (bz.queueMode === 'random') pool = shuffleArray(pool);
         else {
@@ -1981,21 +1919,6 @@
         const q = getCurrentBuzzerQ();
         if (!q) return;
         
-        const ms = getActiveModeSettings();
-        const disp = getDisplayQuestion(q.q);
-
-        if (ms.clauseStep) {
-          stopSyncEngine(true);
-          state.bz.clauseStops = getClauseStops(disp);
-          state.bz.clauseCursor = 0;
-          state.bz.revealIdx = state.bz.clauseStops[0];
-          state.bz.buzzIdx = state.bz.revealIdx;
-          state.bz.phase = 'reading';
-          state.bz.statusText = `読点ステップ (1/${state.bz.clauseStops.length})`;
-          renderBuzzerStage();
-          return;
-        }
-
         const useSpeech = state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
         state.bz.phase = useSpeech ? 'waiting' : 'reading';
         state.bz.statusText = useSpeech ? '音声待機中…' : '文字送り中';
@@ -2027,19 +1950,6 @@
             renderBuzzerStage();
           }
         });
-      }
-
-      function stepNextClause() {
-        if (!getActiveModeSettings().clauseStep || state.bz.phase !== 'reading') return;
-        if (state.bz.clauseCursor < state.bz.clauseStops.length - 1) {
-          state.bz.clauseCursor++;
-          state.bz.revealIdx = state.bz.clauseStops[state.bz.clauseCursor];
-          state.bz.buzzIdx = state.bz.revealIdx;
-          state.bz.statusText = `読点ステップ (${state.bz.clauseCursor + 1}/${state.bz.clauseStops.length})`;
-          renderBuzzerStage();
-        } else {
-          triggerBuzz();
-        }
       }
 
       // 解答表示後のリプレイ用: 画面の状態を変えずに音声だけ読み直す
@@ -2096,9 +2006,9 @@
         const disp = getDisplayQuestion(q.q);
         const buzzPct = Math.min(100, Math.max(1, Math.round((state.bz.buzzIdx / Math.max(1, disp.length)) * 100)));
         if (rating === 1) {
-          playSound('wrong'); state.bz.streak = 0;
+          playSound('wrong');
           state.bz.queue.splice(Math.min(state.bz.queue.length, state.bz.index + 3), 0, q.id);
-        } else { playSound('correct'); state.bz.streak++; }
+        } else { playSound('correct'); }
         applySRSRating(q.id, rating, buzzPct);
         advanceBuzzer(true);
       }
@@ -2180,11 +2090,11 @@
         if (state.bz.phase === 'idle') {
           qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div><span class="kbd">Space</span> または下のボタンで出題開始</div></div>`;
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
-          qBoxHtml = state.settings.displayMode === 'blind' && !ms.clauseStep
+          qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="blind-indicator"><div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><div style="font-weight:800;">ブラインド聴覚モード再生中…</div></div>`
             : `<div class="question-text" id="bzLiveText">${escapeHtml(disp.slice(0, state.bz.revealIdx))}<span class="reading-cursor"></span></div>`;
         } else if (state.bz.phase === 'buzzed') {
-          qBoxHtml = state.settings.displayMode === 'blind' && !ms.clauseStep
+          qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="question-text"><span style="color:var(--accent); font-weight:800;">早押し停止！（${state.bz.buzzIdx}字 / ${buzzPct}%）</span></div>`
             : `<div class="question-text">${escapeHtml(disp.slice(0, state.bz.buzzIdx))}<span class="slash-buzz">/</span></div>`;
         } else if (state.bz.phase === 'revealed') {
@@ -2200,9 +2110,7 @@
         if (state.bz.phase === 'idle') {
           actionHtml = `<button type="button" class="buzzer-btn" id="bzStartBtn">出題スタート <span class="kbd">Space</span></button>`;
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
-          actionHtml = ms.clauseStep
-            ? `<div class="action-row-dual"><button type="button" class="buzzer-btn" id="bzBuzzBtn">早押し！ <span class="kbd">Space</span></button><button type="button" class="btn btn-soft" id="bzNextClauseBtn" style="padding:14px 18px;">次の読点へ <span class="kbd">S</span></button></div>`
-            : `<button type="button" class="buzzer-btn" id="bzBuzzBtn">早押し！ <span class="kbd">Space</span></button>`;
+          actionHtml = `<button type="button" class="buzzer-btn" id="bzBuzzBtn">早押し！ <span class="kbd">Space</span></button>`;
         } else if (state.bz.phase === 'buzzed') {
           actionHtml = `<button type="button" class="buzzer-btn secondary-action" id="bzRevealBtn">解答を見る <span class="kbd">Enter</span></button>`;
         } else if (state.bz.phase === 'revealed') {
@@ -2212,7 +2120,6 @@
             <div class="answer-panel">
               <div class="answer-head">
                 <div><div class="answer-label">ANSWER</div><div class="answer-main">${escapeHtml(q.a)}</div></div>
-                <button type="button" class="btn btn-xs" id="bzMoveCatBtn">${q.category === 'hard' ? '⚡ 短文基本へ' : '🔥 難問へ'}</button>
               </div>
               <div class="buzz-metrics">
                 <span>今回の押し位置: <strong class="mono">${buzzPct}% (${state.bz.buzzIdx}/${totalLen}字)</strong></span>
@@ -2239,10 +2146,8 @@
               <span class="mono" id="bzLiveCharCount" style="font-size:12px; color:var(--text-secondary);">${state.bz.revealIdx} / ${totalLen}字 (${curPct}%)</span>
             </div>
             <div class="stage-meta-right">
-              <span class="badge badge-amber mono">連続: ${state.bz.streak}</span>
               <button type="button" class="btn btn-xs" id="bzReplayBtn" title="リプレイ">🔊</button>
               <button type="button" class="btn btn-xs" id="bzSkipBtn">スキップ</button>
-              <button type="button" class="star-btn ${prog.favorite ? 'active' : ''}" id="bzFavBtn" title="お気に入り">★</button>
             </div>
           </div>
           <div class="progress-wrap">
@@ -2254,16 +2159,11 @@
 
         document.getElementById('bzStartBtn')?.addEventListener('click', startReadingBuzzer);
         document.getElementById('bzBuzzBtn')?.addEventListener('click', triggerBuzz);
-        document.getElementById('bzNextClauseBtn')?.addEventListener('click', stepNextClause);
         document.getElementById('bzRevealBtn')?.addEventListener('click', revealBuzzerAnswer);
         document.getElementById('bzReplayBtn').addEventListener('click', () => {
           if (state.bz.phase === 'revealed') replayAudioOnly(q.q); else startReadingBuzzer();
         });
         document.getElementById('bzSkipBtn').addEventListener('click', () => advanceBuzzer(state.bz.phase === 'reading'));
-        document.getElementById('bzFavBtn').addEventListener('click', () => { const p = { ...getProgress(q.id) }; p.favorite = !p.favorite; saveProgressFor(q.id, p); renderBuzzerStage(); });
-        document.getElementById('bzMoveCatBtn')?.addEventListener('click', () => {
-          q.category = q.category === 'hard' ? 'basic' : 'hard'; persistState(); updateGlobalUI(); refreshAllFilters(); renderBuzzerStage();
-        });
         document.getElementById('bzMemoInput')?.addEventListener('input', e => {
           const p = { ...getProgress(q.id) }; p.memo = e.target.value; saveProgressFor(q.id, p);
           const st = document.getElementById('bzMemoSavedStatus'); if (st) st.textContent = '保存済 ✓';
@@ -2366,41 +2266,6 @@
         }));
       }
 
-      function buildReverseQueue() {
-        const map = buildModeScopedGroups(), list = [];
-        for (const [normA, items] of map.entries()) {
-          const filtered = state.rv.source === 'ALL' ? items : items.filter(i => i.source === state.rv.source);
-          if (!filtered.length) continue;
-          if (state.rv.filterMode === 'multi' && filtered.length < 2) continue;
-          const rp = state.reverseProgress[normA];
-          if (state.rv.filterMode === 'weak' && (!rp || rp.lastScore === 3)) continue;
-          list.push({ normA, answer: filtered[0].a, items: filtered });
-        }
-        state.rv.groups = shuffleArray(list); state.rv.index = 0; state.rv.flipped = false;
-      }
-
-      function rateReverseCard(score) {
-        const g = state.rv.groups[state.rv.index]; if (!g) return;
-        state.reverseProgress[g.normA] = { lastScore: score, updatedAt: Date.now() }; persistState();
-        playSound(score === 1 ? 'wrong' : 'correct');
-        if (score === 1) state.rv.groups.splice(Math.min(state.rv.groups.length, state.rv.index + 3), 0, g);
-        if (state.rv.index < state.rv.groups.length - 1) { state.rv.index++; state.rv.flipped = false; }
-        else { showToast('逆引き連想を一周しました！', 'success'); buildReverseQueue(); }
-        renderReverseStage();
-      }
-
-      function renderReverseStage() {
-        const card = document.getElementById('rvStageCard');
-        if (!state.rv.groups.length) { card.innerHTML = `<div class="empty-state"><h3>対象の解答がありません</h3></div>`; return; }
-        const g = state.rv.groups[state.rv.index];
-        const body = !state.rv.flipped
-          ? `<p style="color:var(--text-secondary); font-size:13.5px; margin:8px 0 22px;">この解答を導く<strong>前フリ・定番キーワード</strong>を頭の中で列挙してください</p><button type="button" class="buzzer-btn" id="rvFlipBtn" style="max-width:400px; margin:0 auto;">前フリ・収録問題を見る <span class="kbd">Space</span></button>`
-          : `<div class="reverse-list">${g.items.map(i => { const sp = splitLeadIn(i.q); return `<div class="reverse-q-item"><span class="badge badge-source" style="margin-bottom:6px;">${escapeHtml(i.source)}</span><div><span class="front-highlight">${escapeHtml(sp.front)}</span>${escapeHtml(sp.back)}</div></div>`; }).join('')}</div><div class="srs-grid" style="grid-template-columns:repeat(3,1fr);"><button type="button" class="srs-btn srs-again" data-rv="1"><span class="srs-btn-title"><span class="kbd">1</span> 出てこない</span></button><button type="button" class="srs-btn srs-hard" data-rv="2"><span class="srs-btn-title"><span class="kbd">2</span> 一部だけ</span></button><button type="button" class="srs-btn srs-perfect" data-rv="3"><span class="srs-btn-title"><span class="kbd">3</span> 完璧に連想</span></button></div>`;
-        card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span class="badge badge-accent mono">${state.rv.index + 1} / ${state.rv.groups.length}</span><span class="badge badge-emerald">収録 ${g.items.length}問</span></div><div class="answer-label" style="margin-top:12px;">TARGET ANSWER</div><div class="reverse-answer-big">${escapeHtml(g.answer)}</div>${body}`;
-        document.getElementById('rvFlipBtn')?.addEventListener('click', () => { state.rv.flipped = true; renderReverseStage(); });
-        card.querySelectorAll('[data-rv]').forEach(b => b.addEventListener('click', () => rateReverseCard(Number(b.dataset.rv))));
-      }
-
       function renderAnalyticsTab() {
         const scoped = getModeScopedQuestions(), total = scoped.length, now = Date.now();
         let studied = 0, due = 0, totalAtt = 0, totalCor = 0, buzzSum = 0, buzzCnt = 0;
@@ -2475,12 +2340,6 @@
       function renderModalDatasets() {
         const list = document.getElementById('modalDatasetList');
         const decks = getAllDecksMeta();
-        const smallDecks = decks.filter(d => d.count <= 5);
-        const cleanBtn = document.getElementById('cleanupSmallDecksBtn');
-        cleanBtn.textContent = armedKey === 'cleanSmall'
-          ? `本当に削除する (${smallDecks.length}件)`
-          : `🧹 5問以下の細切れセットを一括削除 (${smallDecks.length}件)`;
-        cleanBtn.classList.toggle('btn-danger', armedKey === 'cleanSmall');
 
         list.innerHTML = decks.length ? decks.map(d => {
           const delKey = `del_${d.name}`;
@@ -2552,7 +2411,6 @@
         if (state.activeTab === 'buzzer') renderBuzzerStage();
         else if (state.activeTab === 'front') renderFrontStage();
         else if (state.activeTab === 'cross') renderCrossTab();
-        else if (state.activeTab === 'reverse') renderReverseStage();
         else if (state.activeTab === 'analytics') renderAnalyticsTab();
       }
 
@@ -2625,15 +2483,10 @@
             e.preventDefault(); revealBuzzerAnswer();
           } else if (state.bz.phase === 'revealed' && ['1', '2'].includes(key)) {
             e.preventDefault(); judgeBuzzerQuestion(key === '2');
-          } else if (key === 's' && getActiveModeSettings().clauseStep && state.bz.phase === 'reading') {
-            e.preventDefault(); stepNextClause();
           }
         } else if (state.activeTab === 'front' && state.fr.queue.length) {
           if (e.code === 'Space' && state.fr.step < 2) { e.preventDefault(); state.fr.step++; renderFrontStage(); }
           else if (state.fr.step === 2 && ['1', '2', '3'].includes(key)) { e.preventDefault(); rateFrontDrill(Number(key)); }
-        } else if (state.activeTab === 'reverse' && state.rv.groups.length) {
-          if (e.code === 'Space' && !state.rv.flipped) { e.preventDefault(); state.rv.flipped = true; renderReverseStage(); }
-          else if (state.rv.flipped && ['1', '2', '3'].includes(key)) { e.preventDefault(); rateReverseCard(Number(key)); }
         }
       });
 
@@ -2690,16 +2543,6 @@
         document.getElementById('cancelPreviewBtn').addEventListener('click', () => { state.pendingPreviews = []; renderImportPreviewSection(); });
         document.getElementById('commitImportBtn').addEventListener('click', commitPendingImports);
 
-        document.getElementById('cleanupSmallDecksBtn').addEventListener('click', () => {
-          const small = new Set(getAllDecksMeta().filter(d => d.count <= 5).map(d => d.name));
-          if (!small.size) { showToast('5問以下の細切れセットはありません', 'info'); return; }
-          if (armedKey !== 'cleanSmall') { armedKey = 'cleanSmall'; renderModalDatasets(); return; }
-          armedKey = null;
-          state.questions = state.questions.filter(q => !small.has(q.source));
-          rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
-          showToast(`${small.size}件の細切れセットを削除しました`, 'success');
-        });
-
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
           const blob = new Blob([JSON.stringify({ version: 1, questions: state.questions, progress: state.progress, reverseProgress: state.reverseProgress, settings: state.settings }, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -2732,7 +2575,6 @@
         document.getElementById('bzSourceFilter').addEventListener('change', e => { state.bz.source = e.target.value; state.bz.customQueueIds = null; buildBuzzerQueue(); renderBuzzerStage(); });
         document.getElementById('bzQueueMode').addEventListener('change', e => { state.bz.queueMode = e.target.value; state.bz.customQueueIds = null; buildBuzzerQueue(); renderBuzzerStage(); });
         document.getElementById('bzDisplayMode').addEventListener('change', e => { state.settings.displayMode = e.target.value; if (e.target.value === 'blind') state.settings.tts = true; updateTunerUI(); persistState(); renderBuzzerStage(); });
-        document.getElementById('optClauseStep').addEventListener('change', e => { getActiveModeSettings().clauseStep = e.target.checked; updateTunerUI(); persistState(); renderBuzzerStage(); });
         document.getElementById('optFurigana').addEventListener('change', e => { state.settings.hideFurigana = e.target.checked; updateTunerUI(); persistState(); renderBuzzerStage(); });
         document.getElementById('optSound').addEventListener('change', e => { state.settings.sound = e.target.checked; updateTunerUI(); persistState(); });
         document.getElementById('bzReshuffleBtn').addEventListener('click', () => { buildBuzzerQueue(); renderBuzzerStage(); });
@@ -2747,7 +2589,6 @@
         document.getElementById('ttsRateSlider').addEventListener('input', e => { getActiveModeSettings().ttsRate = Number(e.target.value); updateTunerUI(); persistState(); });
         document.getElementById('indepSpeedSlider').addEventListener('input', e => { getActiveModeSettings().indepSpeedMs = Number(e.target.value); updateTunerUI(); persistState(); });
         document.getElementById('textOffsetSlider').addEventListener('input', e => { state.settings.textOffsetMs = Number(e.target.value); updateTunerUI(); persistState(); });
-        document.getElementById('syncScaleSlider').addEventListener('input', e => { state.settings.syncScale = Number(e.target.value); updateTunerUI(); persistState(); });
 
         document.getElementById('tunerTestBtn').addEventListener('click', () => {
           const textEl = document.getElementById('tunerTestText'), statusEl = document.getElementById('tunerTestStatus');
@@ -2778,9 +2619,6 @@
           const ids = shuffleArray(getFilteredCrossGroups().flatMap(g => g.items.map(i => i.id)));
           if (ids.length) launchCustomBuzzerQueue(ids, `重複解答シャッフル演習 (${ids.length}問)`);
         });
-        document.getElementById('rvSourceFilter').addEventListener('change', e => { state.rv.source = e.target.value; buildReverseQueue(); renderReverseStage(); });
-        document.getElementById('rvFilterMode').addEventListener('change', e => { state.rv.filterMode = e.target.value; buildReverseQueue(); renderReverseStage(); });
-        document.getElementById('rvShuffleBtn').addEventListener('click', () => { buildReverseQueue(); renderReverseStage(); });
         document.getElementById('anSearchInput').addEventListener('input', e => { state.an.search = e.target.value; state.an.page = 1; renderAnalyticsTab(); });
         document.getElementById('anSourceFilter').addEventListener('change', e => { state.an.source = e.target.value; state.an.page = 1; renderAnalyticsTab(); });
         document.getElementById('anStatusFilter').addEventListener('change', e => { state.an.status = e.target.value; state.an.page = 1; renderAnalyticsTab(); });
