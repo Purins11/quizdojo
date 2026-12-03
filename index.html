@@ -1044,9 +1044,9 @@
             <div class="tuner-item">
               <div class="tuner-item-head">
                 <span>読み上げ速度 (Rate)</span>
-                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.00x</span>
+                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">0.85x</span>
               </div>
-              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.00" />
+              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="0.85" />
               <div class="tuner-slider-labels rate-labels"><span>0.70x</span><span class="rate-mid">1.00x</span><span>2.00x</span></div>
             </div>
 
@@ -1128,12 +1128,15 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.6.4';
+      const APP_VERSION = '1.6.5';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.6.5', date: '2026-12-03', items: [
+          ['improve', '標準の読み上げ速度をさらにゆっくりに（1.0倍 → 0.85倍）。速さは「設定」の「音声」で変えられます']
+        ] },
         { v: '1.6.4', date: '2026-12-03', items: [
           ['fix', '音声つきのとき、文字が音声より先に進んでしまうことがあるのを修正（声の速さをその場で測って合わせます）']
         ] },
@@ -1190,8 +1193,8 @@
       const FEEDBACK_FORM_URL = '';
 
       const DEFAULT_MODE_SETTINGS = {
-        basic: { indepSpeedMs: 140, ttsRate: 1.00 },
-        hard:  { indepSpeedMs: 150, ttsRate: 1.00 }
+        basic: { indepSpeedMs: 140, ttsRate: 0.85 },
+        hard:  { indepSpeedMs: 150, ttsRate: 0.85 }
       };
 
       const state = {
@@ -1210,7 +1213,7 @@
           displayMode: 'normal',
           hideFurigana: false,
           sound: true,
-          speedDefaults: 2, // 標準の速さの世代（1 = 旧: 1.15x・75ms/字）
+          speedDefaults: 3, // 標準の速さの世代（1: 1.15x・75ms/字 → 2: 1.00x・140ms/字 → 3: 0.85x・140ms/字）
           hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
           basic: { ...DEFAULT_MODE_SETTINGS.basic },
           hard:  { ...DEFAULT_MODE_SETTINGS.hard }
@@ -1460,12 +1463,17 @@
       // 以前の標準値（1.15x・75ms/字 など）のまま使っている場合だけ、新しい標準の速さに置き換える。
       // 自分で速さを変えていた場合はそのまま残す。
       function migrateSpeedDefaults(savedSettings) {
-        if (((savedSettings || {}).speedDefaults || 1) >= 2) return;
-        const b = state.settings.basic, h = state.settings.hard;
-        if (b.ttsRate === 1.15) b.ttsRate = DEFAULT_MODE_SETTINGS.basic.ttsRate;
-        if (b.indepSpeedMs === 75) b.indepSpeedMs = DEFAULT_MODE_SETTINGS.basic.indepSpeedMs;
-        if (h.indepSpeedMs === 92) h.indepSpeedMs = DEFAULT_MODE_SETTINGS.hard.indepSpeedMs;
-        state.settings.speedDefaults = 2;
+        const gen = (savedSettings || {}).speedDefaults || 1;
+        if (gen >= 3) return;
+        const b = state.settings.basic, h = state.settings.hard, D = DEFAULT_MODE_SETTINGS;
+        if (gen < 2) {
+          if (b.ttsRate === 1.15) b.ttsRate = D.basic.ttsRate;
+          if (b.indepSpeedMs === 75) b.indepSpeedMs = D.basic.indepSpeedMs;
+          if (h.indepSpeedMs === 92) h.indepSpeedMs = D.hard.indepSpeedMs;
+        }
+        if (b.ttsRate === 1) b.ttsRate = D.basic.ttsRate;
+        if (h.ttsRate === 1) h.ttsRate = D.hard.ttsRate;
+        state.settings.speedDefaults = 3;
       }
 
       function getProgress(id) {
@@ -1565,7 +1573,7 @@
 
           let displayIdx = 0;
           if (syncEngine.useSpeech) {
-            const rate = Number(curMode.ttsRate) || 1.0;
+            const rate = Number(curMode.ttsRate) || 0.85;
             const msPerMora = (syncEngine.liveMsPerMora || getCalibratedMsPerMora()) / rate;
             let targetMora = 0;
             if (syncEngine.onBoundaryFired) {
@@ -1606,7 +1614,7 @@
           if (syncEngine.onStateChange) syncEngine.onStateChange('waiting', '音声待機中…');
           const utter = new SpeechSynthesisUtterance(spokenText);
           utter.lang = 'ja-JP';
-          utter.rate = Number(ms.ttsRate) || 1.0;
+          utter.rate = Number(ms.ttsRate) || 0.85;
           const voice = getSelectedVoice();
           if (voice) utter.voice = voice;
 
@@ -2121,7 +2129,7 @@
         stopSyncEngine(true);
         const utter = new SpeechSynthesisUtterance(buildSpeechAndDisplayMap(rawQ).spokenText);
         utter.lang = 'ja-JP';
-        utter.rate = Number(getActiveModeSettings().ttsRate) || 1.0;
+        utter.rate = Number(getActiveModeSettings().ttsRate) || 0.85;
         const voice = getSelectedVoice();
         if (voice) utter.voice = voice;
         window.speechSynthesis.speak(utter);
