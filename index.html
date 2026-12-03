@@ -656,6 +656,7 @@
     .onboarding-desc { font-size: 14px; margin-bottom: 8px; }
     .onboard-drop { max-width: 420px; padding: 16px; }
     .onboarding-privacy { margin: 10px 0 0; font-size: 12px; color: var(--text-muted); }
+    #loadSampleBtn { padding: 10px 16px; font-size: 13.5px; margin-top: 2px; }
     .onboarding-browser-note {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
       font-size: 12px; color: var(--text-secondary); padding: 10px 14px;
@@ -792,6 +793,7 @@
       <h1 class="onboarding-title"><span>手持ちの問題集で</span><span>早押し練習</span></h1>
       <p class="onboarding-desc">CSV / TSV を読み込むと始められます</p>
       <button type="button" class="onboarding-cta" id="onboardOpenModalBtn">問題集を読み込む</button>
+      <button type="button" class="btn btn-soft" id="loadSampleBtn">サンプル問題で試す（30問）</button>
 
       <div class="dropzone onboard-drop" id="onboardDropzone">
         <input type="file" id="onboardFileOverlay" class="dropzone-native-overlay" multiple aria-label="CSVファイルをドロップまたは選択" />
@@ -1155,12 +1157,51 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.7.6';
+      const APP_VERSION = '1.8.0';
+
+      // ---- サンプル問題 ---------------------------------------------
+      // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
+      const SAMPLE_DECK_NAME = 'サンプル問題';
+      const SAMPLE_QUESTIONS = [
+        ["日本で最も面積が小さい都道府県は香川県ですが、最も面積が大きい都道府県はどこでしょう？", "北海道", ""],
+        ["元素記号「Au」で表される、原子番号79の金属は何でしょう？", "金", "英: gold"],
+        ["『吾輩は猫である』『坊っちゃん』などの作品で知られる、明治時代の小説家は誰でしょう？", "夏目漱石（なつめそうせき）", ""],
+        ["太陽系の惑星の中で、最も大きいものは何でしょう？", "木星", "英: Jupiter"],
+        ["1603年に江戸幕府を開いた、初代征夷大将軍（せいいたいしょうぐん）は誰でしょう？", "徳川家康（とくがわいえやす）", ""],
+        ["細胞の中で「エネルギーの工場」とも呼ばれる、ATPを産生する細胞小器官は何でしょう？", "ミトコンドリア", "英: mitochondria"],
+        ["英語で「Tuesday」といえば火曜日ですが、「Thursday」といえば何曜日でしょう？", "木曜日", ""],
+        ["世界で最も長い川はナイル川とされますが、世界で最も流域面積が広い川は何でしょう？", "アマゾン川", ""],
+        ["血液型のABO式を発見した、オーストリア出身の病理学者は誰でしょう？", "ラントシュタイナー", "〇 カール・ラントシュタイナー"],
+        ["俳句は五・七・五の十七音ですが、短歌は五・七・五・七・七の合計何音で詠まれるでしょう？", "三十一音", "〇 31音\n〇 三十一文字（みそひともじ）"],
+        ["将棋で、対局開始時に盤上に並べる駒は、両者合わせて何枚でしょう？", "40枚", ""],
+        ["フランスの首都はパリですが、オーストラリアの首都はどこでしょう？", "キャンベラ", "× シドニー"],
+        ["水の化学式はH2Oですが、二酸化炭素の化学式は何でしょう？", "CO2", ""],
+        ["「春はあけぼの」の書き出しで始まる、清少納言（せいしょうなごん）の随筆は何でしょう？", "枕草子（まくらのそうし）", ""],
+        ["人体にある骨の中で、最も長いものは何でしょう？", "大腿骨（だいたいこつ）", "英: femur"],
+        ["楽器のピアノで、標準的な鍵盤の数は白鍵と黒鍵を合わせて何鍵でしょう？", "88鍵", ""],
+        ["1969年に人類初の月面着陸を成功させた、アメリカの宇宙船は何号でしょう？", "アポロ11号", ""],
+        ["色の三原色はシアン、マゼンタ、イエローですが、光の三原色といえば、赤、緑と何でしょう？", "青", ""],
+        ["日本の国会は二院制ですが、衆議院ともう一つは何でしょう？", "参議院", ""],
+        ["シェイクスピアの四大悲劇といえば、『ハムレット』『オセロ』『リア王』と何でしょう？", "マクベス", ""],
+        ["直角三角形において、斜辺の2乗が他の2辺の2乗の和に等しいという定理を、古代ギリシャの数学者の名前から何の定理というでしょう？", "ピタゴラスの定理", "〇 三平方の定理"],
+        ["日本で最も高い山である、富士山の標高は何メートルでしょう？", "3776メートル", ""],
+        ["膵臓（すいぞう）のランゲルハンス島β細胞から分泌される、血糖値を下げるホルモンは何でしょう？", "インスリン", "× グルカゴン"],
+        ["オリンピックの五輪マークで、5つの輪の色は青、黄、黒、緑と何でしょう？", "赤", ""],
+        ["日本の通貨単位は円ですが、イギリスの通貨単位は何でしょう？", "ポンド", ""],
+        ["絵画『モナ・リザ』『最後の晩餐』を描いた、ルネサンス期の芸術家は誰でしょう？", "レオナルド・ダ・ヴィンチ", "△ ダ・ヴィンチ"],
+        ["DNAを構成する4種類の塩基といえば、アデニン、グアニン、シトシンと何でしょう？", "チミン", "× ウラシル"],
+        ["北半球において、一年のうち昼の長さが最も長くなる日を何というでしょう？", "夏至（げし）", ""],
+        ["サッカーで、1チームが同時にフィールドに出場できる選手は何人でしょう？", "11人", ""],
+        ["「万有引力の法則」を発見したことで知られる、イギリスの科学者は誰でしょう？", "ニュートン", "〇 アイザック・ニュートン"]
+      ];
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.8.0', date: '2026-12-04', items: [
+          ['add', '最初の画面に「サンプル問題で試す」を追加。手元に問題集がなくても、30問ですぐ試せます（不要になったら「問題集」から削除できます）']
+        ] },
         { v: '1.7.6', date: '2026-12-04', items: [
           ['fix', '声の一覧に同じ名前（Kyoko など）が2つ並んで見分けられない問題を修正。「標準」「高品質」などを付けて表示します']
         ] },
@@ -2805,6 +2846,20 @@
       }
       function closeSettingsModal() { stopTunerTest(); document.getElementById('settingsModal').classList.remove('open'); }
 
+      function loadSampleQuestions() {
+        const existing = new Set(state.questions.map(item => `${item.source}::${item.q.trim()}`));
+        let added = 0;
+        for (const [q, a, note] of SAMPLE_QUESTIONS) {
+          const key = `${SAMPLE_DECK_NAME}::${q}`;
+          if (existing.has(key)) continue;
+          existing.add(key);
+          state.questions.push({ id: makeQuestionId(SAMPLE_DECK_NAME, q), source: SAMPLE_DECK_NAME, category: 'basic', q, a, note, normA: normalizeAnswer(a) });
+          added++;
+        }
+        rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderActiveTab();
+        showToast(added ? `サンプル問題を読み込みました（${added}問）` : 'サンプル問題はすでに入っています', added ? 'success' : 'info');
+      }
+
       function openChangelogModal() {
         const label = { fix: '修正', improve: '改善', add: '追加', remove: '削除' };
         const cls = { fix: 'note-tag-ng', improve: 'note-tag-en', add: 'note-tag-ok', remove: 'note-tag-info' };
@@ -2898,6 +2953,7 @@
         document.getElementById('openChangelogBtn').addEventListener('click', openChangelogModal);
         document.getElementById('closeChangelogBtn').addEventListener('click', closeChangelogModal);
         document.getElementById('changelogModal').addEventListener('click', e => { if (e.target.id === 'changelogModal') closeChangelogModal(); });
+        document.getElementById('loadSampleBtn').addEventListener('click', loadSampleQuestions);
         document.getElementById('copyAppLinkBtn').addEventListener('click', async () => {
           const link = location.origin + location.pathname;
           try {
