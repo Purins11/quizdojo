@@ -1069,9 +1069,9 @@
             <div class="tuner-item">
               <div class="tuner-item-head">
                 <span>読み上げ速度 (Rate)</span>
-                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">0.90x</span>
+                <span class="mono" id="ttsRateLabel" style="color:var(--accent);">1.00x</span>
               </div>
-              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="0.90" />
+              <input type="range" id="ttsRateSlider" class="range-slider" min="0.70" max="2.00" step="0.05" value="1.00" />
               <div class="tuner-slider-labels rate-labels"><span>0.70x</span><span class="rate-mid">1.00x</span><span>2.00x</span></div>
             </div>
 
@@ -1153,12 +1153,16 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.7.1';
+      const APP_VERSION = '1.7.2';
 
       // ---- 更新履歴 ---------------------------------------------------
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.7.2', date: '2026-12-03', items: [
+          ['remove', '問題文の上の進行バーを削除（問題文を見やすくするため）'],
+          ['improve', '新しく使い始める人の標準の読み上げ速度を1.0倍に。すでに使っている人の速さは変わりません（「設定」の「音声」で変えられます）']
+        ] },
         { v: '1.7.1', date: '2026-12-03', items: [
           ['add', '最初の画面に「SafariやChromeで開いてください」の案内と、リンクをコピーするボタンを追加（LINEやDiscordの中で開くと保存場所が別になるため）']
         ] },
@@ -1239,8 +1243,8 @@
       const FEEDBACK_FORM_URL = '';
 
       const DEFAULT_MODE_SETTINGS = {
-        basic: { indepSpeedMs: 140, ttsRate: 0.90 },
-        hard:  { indepSpeedMs: 150, ttsRate: 0.90 }
+        basic: { indepSpeedMs: 140, ttsRate: 1.00 },
+        hard:  { indepSpeedMs: 150, ttsRate: 1.00 }
       };
 
       const state = {
@@ -1652,7 +1656,7 @@
 
           let displayIdx = 0;
           if (syncEngine.useSpeech) {
-            const rate = Number(curMode.ttsRate) || 0.9;
+            const rate = Number(curMode.ttsRate) || 1;
             // 文字は1問のあいだ一定の速さで進める（途中で速さを変えない）。
             // 音声が先に終わったときだけ、残りを早送りで出し切る。
             const msPerMora = getCalibratedMsPerMora(rate);
@@ -1689,7 +1693,7 @@
           if (syncEngine.onStateChange) syncEngine.onStateChange('waiting', '音声待機中…');
           const utter = new SpeechSynthesisUtterance(spokenText);
           utter.lang = 'ja-JP';
-          utter.rate = Number(ms.ttsRate) || 0.9;
+          utter.rate = Number(ms.ttsRate) || 1;
           const voice = getSelectedVoice();
           if (voice) utter.voice = voice;
 
@@ -2194,7 +2198,7 @@
         stopSyncEngine(true);
         const utter = new SpeechSynthesisUtterance(buildSpeechAndDisplayMap(rawQ).spokenText);
         utter.lang = 'ja-JP';
-        utter.rate = Number(getActiveModeSettings().ttsRate) || 0.9;
+        utter.rate = Number(getActiveModeSettings().ttsRate) || 1;
         const voice = getSelectedVoice();
         if (voice) utter.voice = voice;
         window.speechSynthesis.speak(utter);
@@ -2352,7 +2356,7 @@
         let qBoxHtml = '';
         if (state.bz.phase === 'idle') {
           const voiceOn = 'speechSynthesis' in window && state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
-          const needCalib = voiceOn && !hasAnyVoiceCalibration(Number(ms.ttsRate) || 0.9);
+          const needCalib = voiceOn && !hasAnyVoiceCalibration(Number(ms.ttsRate) || 1);
           qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div>下のボタンで出題開始</div>${needCalib ? `<div class="calib-box"><div>この端末の声の速さをまだ測っていません。測ると、文字と音声がそろいます。</div><button type="button" class="btn btn-soft btn-sm" id="bzCalibBtn">声の速さを測る（約6秒）</button></div>` : ''}</div>`;
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
           qBoxHtml = state.settings.displayMode === 'blind'
@@ -2415,10 +2419,6 @@
               <button type="button" class="btn btn-xs" id="bzSkipBtn">スキップ</button>
             </div>
           </div>
-          <div class="progress-wrap">
-            <div class="progress-fill" id="bzProgressFill" style="width:${state.bz.phase === 'revealed' ? buzzPct : curPct}%"></div>
-            ${idealPct ? `<div class="progress-ideal-marker" style="left:${idealPct}%" title="理想スラッシュ (${idealPct}%)"></div>` : ''}
-          </div>
           <div class="question-box">${qBoxHtml}</div>
           ${actionHtml}`;
 
@@ -2430,7 +2430,7 @@
             useSpeech: true,
             onProgress: () => {},
             onComplete: () => {
-              const r = Number(getActiveModeSettings().ttsRate) || 0.9;
+              const r = Number(getActiveModeSettings().ttsRate) || 1;
               showToast(hasVoiceCalibration(r) ? '声の速さを測定しました' : '測定できませんでした。音声が出ているか確認してください', hasVoiceCalibration(r) ? 'success' : 'error');
               if (state.bz.phase === 'idle') renderBuzzerStage();
             }
@@ -2711,7 +2711,7 @@
           `- バージョン: ${APP_VERSION}`,
           `- ブラウザ: ${navigator.userAgent}`,
           `- 画面幅: ${window.innerWidth}px / テーマ: ${state.theme}`,
-          `- 音声読み上げ: ${state.settings.tts ? 'ON' : 'OFF'} / 表示モード: ${state.settings.displayMode} / 速度: ${getActiveModeSettings().ttsRate}x / 声の速さ: ${getCalibratedMsPerMora(Number(getActiveModeSettings().ttsRate) || 0.9)}ms/拍${hasVoiceCalibration(Number(getActiveModeSettings().ttsRate) || 0.9) ? '' : '(未測定)'}`
+          `- 音声読み上げ: ${state.settings.tts ? 'ON' : 'OFF'} / 表示モード: ${state.settings.displayMode} / 速度: ${getActiveModeSettings().ttsRate}x / 声の速さ: ${getCalibratedMsPerMora(Number(getActiveModeSettings().ttsRate) || 1)}ms/拍${hasVoiceCalibration(Number(getActiveModeSettings().ttsRate) || 1) ? '' : '(未測定)'}`
         ].join('\n');
       }
 
@@ -2929,7 +2929,7 @@
               const cur = idx > 0 && idx <= disp.length ? `<span class="cur">${escapeHtml(disp[idx - 1])}</span>` : '';
               textEl.innerHTML = `<span class="lit">${lit}</span>${cur}${escapeHtml(disp.slice(idx))}`;
             },
-            onComplete: () => { const r = Number(getActiveModeSettings().ttsRate) || 0.9; statusEl.textContent = state.settings.tts ? `完了（声の速さ ${getCalibratedMsPerMora(r)}ms/拍${hasVoiceCalibration(r) ? '・測定済み' : '・未測定'}）` : '完了'; }
+            onComplete: () => { const r = Number(getActiveModeSettings().ttsRate) || 1; statusEl.textContent = state.settings.tts ? `完了（声の速さ ${getCalibratedMsPerMora(r)}ms/拍${hasVoiceCalibration(r) ? '・測定済み' : '・未測定'}）` : '完了'; }
           });
         });
         document.getElementById('tunerTestStopBtn').addEventListener('click', () => {
