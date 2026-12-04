@@ -697,6 +697,7 @@
     .reveal-text { user-select: none; -webkit-user-select: none; }
     .reveal-text .rc { opacity: 0; transition: opacity 0.1s ease-out; }
     .reveal-text .rc.on { opacity: 1; }
+    .reveal-text .rc.on.late { opacity: 0.38; }
     .reveal-text .rc.cur { position: relative; }
     .reveal-text .rc.cur::after {
       content: ''; position: absolute; left: 100%; top: 0.08em; bottom: 0.08em; margin-left: 2px;
@@ -1097,6 +1098,15 @@
               <input type="checkbox" id="optSound" checked /> 効果音
             </label>
           </div>
+          <div class="tuner-item" style="margin-top:10px;">
+            <div class="tuner-item-head">
+              <span>スラッシュの位置</span>
+              <span class="mono" id="buzzBackLabel" style="color:var(--accent);">0.20秒 手前</span>
+            </div>
+            <input type="range" id="buzzBackSlider" class="range-slider" min="0" max="500" step="50" value="200" />
+            <div class="tuner-slider-labels"><span>押した瞬間</span><span>0.5秒 手前</span></div>
+          </div>
+          <p class="settings-note">「ここだ」と思ってから指が届くまでのあいだにも、読み上げは進みます。そのぶんスラッシュを手前に置いて、判断した位置に近づけます。「押した瞬間」にすると、ボタンを押した時点の位置がそのまま記録されます。</p>
         </section>
 
         <section class="settings-group">
@@ -1225,7 +1235,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.10.2';
+      const APP_VERSION = '1.11.0';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1267,6 +1277,10 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.11.0', date: '2026-12-05', items: [
+          ['improve', 'スラッシュを、ボタンを押した瞬間より少し手前（0.2秒ぶん）に置くようにしました。「ここだ」と判断した位置に近くなります'],
+          ['add', '「設定」→「出題」の「スラッシュの位置」で、手前にする量を変えられます（「押した瞬間」にもできます）']
+        ] },
         { v: '1.10.2', date: '2026-12-04', items: [
           ['fix', '「早押し！」ボタンを押しても反応しない不具合を修正（v1.10.1 で入ってしまった不具合です。ご迷惑をおかけしました）'],
           ['fix', '画面下に出るお知らせが、その下のボタンを押せなくすることがあるのを修正']
@@ -1422,6 +1436,7 @@
           displayMode: 'normal',
           hideFurigana: false,
           sound: true,
+          buzzBackMs: 200, // スラッシュを押した瞬間より何ミリ秒ぶん手前に置くか（反応時間の補正）
           speedDefaults: 4, // 標準の速さの世代（1: 1.15x・75ms/字 → 2: 1.00x・140ms/字 → 3: 0.85x → 4: 0.90x）
           dailyGoal: 20,   // 1日の目標（問）。0 = 目標なし
           hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
@@ -1991,7 +2006,7 @@
         const { cum, totalMora } = buildCumulativeMoraWeights(spokenText);
         const ms = getActiveModeSettings();
 
-        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0; syncEngine.finishing = false;
+        syncEngine.running = true; syncEngine.started = false; syncEngine.cancelledByUser = false; syncEngine.lastIdx = 0; syncEngine.finishing = false; syncEngine.hist = [];
         syncEngine.onBoundaryFired = false; syncEngine.boundarySpokenIdx = 0; syncEngine.boundaryTime = 0;
         syncEngine.spokenText = spokenText; syncEngine.displayText = displayText; syncEngine.spokenToDisplay = spokenToDisplay;
         syncEngine.cumMora = cum; syncEngine.totalMora = totalMora;
@@ -2047,6 +2062,8 @@
           if (displayIdx < syncEngine.lastIdx) displayIdx = syncEngine.lastIdx;
           else if (displayIdx > syncEngine.lastIdx + 2) displayIdx = syncEngine.lastIdx + 2;
           syncEngine.lastIdx = displayIdx;
+          syncEngine.hist.push([now, displayIdx]);
+          if (syncEngine.hist.length > 240) syncEngine.hist.shift();
           if (syncEngine.onProgress) syncEngine.onProgress(displayIdx, syncEngine.displayText);
           if (displayIdx >= syncEngine.displayText.length && (!syncEngine.useSpeech || syncEngine.finishing)) {
             syncEngine.running = false;
@@ -2451,6 +2468,9 @@
         document.getElementById('optFurigana').checked = s.hideFurigana;
         document.getElementById('pillFurigana').classList.toggle('active', s.hideFurigana);
         document.getElementById('optSound').checked = s.sound;
+        const backMs = Math.max(0, Number(s.buzzBackMs) || 0);
+        document.getElementById('buzzBackSlider').value = backMs;
+        document.getElementById('buzzBackLabel').textContent = backMs ? `${(backMs / 1000).toFixed(2)}秒 手前` : '押した瞬間';
         document.getElementById('dailyGoalSelect').value = String(Number(s.dailyGoal) || 0);
         document.getElementById('pillSound').classList.toggle('active', s.sound);
 
@@ -2539,7 +2559,7 @@
         const useSpeech = state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
         state.bz.phase = useSpeech ? 'waiting' : 'reading';
         state.bz.statusText = useSpeech ? '音声待機中…' : '文字送り中';
-        state.bz.revealIdx = 0; state.bz.buzzIdx = 0;
+        state.bz.revealIdx = 0; state.bz.buzzIdx = 0; state.bz.seenIdx = 0;
         renderBuzzerStage();
 
         startSyncEngine(q.q, {
@@ -2562,7 +2582,7 @@
             }
           },
           onComplete: len => {
-            state.bz.revealIdx = len; state.bz.buzzIdx = len;
+            state.bz.revealIdx = len; state.bz.buzzIdx = len; state.bz.seenIdx = len;
             state.bz.phase = 'buzzed'; state.bz.statusText = '読み切り';
             renderBuzzerStage();
           }
@@ -2581,11 +2601,23 @@
         window.speechSynthesis.speak(utter);
       }
 
+      // 指定した時刻に、文字が何文字目まで出ていたか
+      function displayIndexAt(time) {
+        const hist = syncEngine.hist || [];
+        for (let i = hist.length - 1; i >= 0; i--) { if (hist[i][0] <= time) return hist[i][1]; }
+        return 0;
+      }
+
       function triggerBuzz() {
         const q = getCurrentBuzzerQ();
         if (!q || (state.bz.phase !== 'reading' && state.bz.phase !== 'waiting')) return;
+        // 「ここだ」と思ってから指が届くまでの時間ぶん、スラッシュを手前に置く（設定で 0 にすれば押した瞬間の位置）
+        const seen = Math.max(1, state.bz.revealIdx);
+        const backMs = Math.max(0, Number(state.settings.buzzBackMs) || 0);
+        const earlier = backMs > 0 ? displayIndexAt(performance.now() - backMs) : seen;
         stopSyncEngine(true); playSound('buzz');
-        state.bz.buzzIdx = Math.max(1, state.bz.revealIdx);
+        state.bz.seenIdx = seen;
+        state.bz.buzzIdx = Math.max(1, Math.min(seen, earlier));
         state.bz.phase = 'buzzed'; state.bz.statusText = '早押し停止';
         renderBuzzerStage();
       }
@@ -2652,16 +2684,17 @@
 
       // 読み上げ中の問題文: 最初から全文を配置しておき（未表示の文字は透明）、
       // 1文字ずつフェードインさせる。行の折り返しや位置が途中で動かないので滑らかに見える。
-      function renderRevealSpans(displayStr, shownCount, withBuzzSlash) {
+      function renderRevealSpans(displayStr, shownCount, withBuzzSlash, slashAt) {
+        const slashIdx = withBuzzSlash ? (slashAt || shownCount) : -1;
         let html = '';
         for (let i = 0; i < displayStr.length; i++) {
           const code = displayStr.charCodeAt(i);
           const isLowSurrogate = code >= 0xDC00 && code <= 0xDFFF;
           const isHighSurrogate = code >= 0xD800 && code <= 0xDBFF;
           const ch = isLowSurrogate ? '' : (isHighSurrogate ? displayStr.slice(i, i + 2) : displayStr[i]);
-          const cls = `rc${i < shownCount ? ' on' : ''}${(!withBuzzSlash && i === shownCount - 1) ? ' cur' : ''}`;
+          const cls = `rc${i < shownCount ? ' on' : ''}${(withBuzzSlash && i >= slashIdx && i < shownCount) ? ' late' : ''}${(!withBuzzSlash && i === shownCount - 1) ? ' cur' : ''}`;
           html += `<span class="${cls}">${escapeHtml(ch)}</span>`;
-          if (withBuzzSlash && i + 1 === shownCount) html += `<span class="sl-mark buzz"></span>`;
+          if (withBuzzSlash && i + 1 === slashIdx) html += `<span class="sl-mark buzz"></span>`;
         }
         return html;
       }
@@ -2742,7 +2775,7 @@
         } else if (state.bz.phase === 'buzzed') {
           qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="question-text"><span style="color:var(--accent); font-weight:800;">早押し停止！（${state.bz.buzzIdx}字 / ${buzzPct}%）</span></div>`
-            : `<div class="question-text reveal-text">${renderRevealSpans(disp, state.bz.buzzIdx, true)}</div>`;
+            : `<div class="question-text reveal-text">${renderRevealSpans(disp, Math.max(state.bz.buzzIdx, state.bz.seenIdx || 0), true, state.bz.buzzIdx)}</div>`;
         } else if (state.bz.phase === 'revealed') {
           qBoxHtml = `
             <div class="question-text" id="bzSlashableText">${renderRevealedTextWithSlashes(disp, state.bz.buzzIdx, idealIdx)}</div>
@@ -3197,6 +3230,7 @@
           state.theme = state.themeExplicit ? v : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
           applyTheme(); persistState();
         });
+        document.getElementById('buzzBackSlider').addEventListener('input', e => { state.settings.buzzBackMs = Number(e.target.value) || 0; updateTunerUI(); persistState(); });
         document.getElementById('dailyGoalSelect').addEventListener('change', e => {
           state.settings.dailyGoal = Number(e.target.value) || 0;
           persistState(); renderActiveTab();
