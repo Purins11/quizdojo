@@ -1182,7 +1182,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.9.0';
+      const APP_VERSION = '1.9.1';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1224,6 +1224,9 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.9.1', date: '2026-12-04', items: [
+          ['fix', 'Android で、音声つきのとき文字が声より遅れて表示され、スラッシュが手前に付く問題を修正']
+        ] },
         { v: '1.9.0', date: '2026-12-04', items: [
           ['add', 'アプリとしてインストールできるようになりました（Android / PC の Chrome）。ホーム画面のアイコンから全画面で開けます'],
           ['add', '一度開いたあとは、ネットにつながっていなくても使えるようになりました']
@@ -1326,7 +1329,10 @@
           ['improve', 'バックアップから復元するとき、上書き前に確認を出すように']
         ] }
       ];
-      const BASE_AUDIO_LATENCY_MS = 100; // 音声の出始めの遅れの見積もり
+      const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      // 「読み上げ開始」の合図から実際に声が出るまでの遅れの見積もり。iPhone / iPad は合図が早めに来るので文字を少し待たせる。
+      // Android や PC では合図と声がほぼ同時なので待たせない。
+      const BASE_AUDIO_LATENCY_MS = IS_IOS ? 100 : 0;
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1710,8 +1716,6 @@
         const v = getSelectedVoice();
         return `${v ? v.voiceURI : 'default'}@${Number(rate).toFixed(2)}`;
       }
-
-      const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
       function getCalibratedMsPerMora(rate) {
         const cal = state.settings.voiceCalibration;
