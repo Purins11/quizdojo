@@ -576,7 +576,7 @@
       display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 32px);
     }
     .toast {
-      pointer-events: auto; background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      pointer-events: none; background: #0f172a; color: #f8fafc; border: 1px solid #334155;
       padding: 11px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md);
     }
     .toast.success { background: #065f46; border-color: #10b981; color: #ecfdf5; }
@@ -1225,7 +1225,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.10.1';
+      const APP_VERSION = '1.10.2';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1267,6 +1267,10 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.10.2', date: '2026-12-04', items: [
+          ['fix', '「早押し！」ボタンを押しても反応しない不具合を修正（v1.10.1 で入ってしまった不具合です。ご迷惑をおかけしました）'],
+          ['fix', '画面下に出るお知らせが、その下のボタンを押せなくすることがあるのを修正']
+        ] },
         { v: '1.10.1', date: '2026-12-04', items: [
           ['fix', '音声つきのとき、問題文の後ろへ行くほど文字が声より遅れる問題を修正。声の速さの測り方を改善しました'],
           ['improve', 'この更新のあと、出題前の画面に「声の速さを測る」がもう一度出ます。一度押して測り直してください（「設定」→「音声」からも測り直せます）']
@@ -1920,12 +1924,17 @@
 
       const CALIB_SHORT_PHRASE = '音声の速さを測っています。';
       let calibRunId = 0;
+      let calibAbort = null; // 測定中に別の操作で止められたとき、ボタンの表示を元に戻すための後始末
 
       // 短い文と長い文を続けて読ませて、声の速さを測る。done(成功したか, 結果の説明)
       function runVoiceCalibration(onStatus, done) {
         if (!('speechSynthesis' in window)) { done(false, 'このブラウザは音声読み上げに対応していません'); return; }
         stopSyncEngine(true);
         const myRun = ++calibRunId;
+        let settled = false;
+        const finish = (ok, message) => { if (settled) return; settled = true; if (calibAbort === abortFn) calibAbort = null; done(ok, message); };
+        const abortFn = () => finish(false, null);
+        calibAbort = abortFn;
         const rate = Number(getActiveModeSettings().ttsRate) || 1;
         const phrases = [CALIB_SHORT_PHRASE, GENERIC_SYNC_TEST_PHRASE];
         const results = [];
@@ -1938,33 +1947,35 @@
           const voice = getSelectedVoice();
           if (voice) utter.voice = voice;
           let t0 = 0, finished = false;
-          const guard = setTimeout(() => { if (!finished && myRun === calibRunId) { finished = true; calibRunId++; try { window.speechSynthesis.cancel(); } catch (_) {} done(false, '測定できませんでした。音声が出ているか確認してください'); } }, 25000);
+          const guard = setTimeout(() => { if (!finished && myRun === calibRunId) { finished = true; calibRunId++; try { window.speechSynthesis.cancel(); } catch (_) {} finish(false, '測定できませんでした。音声が出ているか確認してください'); } }, 25000);
           utter.onstart = () => { t0 = performance.now(); };
           utter.onend = () => {
             if (finished || myRun !== calibRunId) return;
             finished = true; clearTimeout(guard);
-            if (!t0) { done(false, '測定できませんでした。音声が出ているか確認してください'); return; }
+            if (!t0) { finish(false, '測定できませんでした。音声が出ているか確認してください'); return; }
             results.push({ ms: performance.now() - t0, mora: buildCumulativeMoraWeights(text).totalMora });
             if (i + 1 < phrases.length) { setTimeout(() => speakOne(i + 1), 250); return; }
             const [s, l] = results;
             let perMora = (l.ms - s.ms) / (l.mora - s.mora);
             let overhead = s.ms - perMora * s.mora;
             if (!(perMora >= 50 && perMora <= 500) || overhead < -400 || overhead > 2500) { perMora = l.ms / l.mora; overhead = 0; }
-            if (!(perMora >= 50 && perMora <= 500)) { done(false, '測定できませんでした。もう一度お試しください'); return; }
+            if (!(perMora >= 50 && perMora <= 500)) { finish(false, '測定できませんでした。もう一度お試しください'); return; }
             const key = voiceCalibrationKey(rate);
             state.settings.voiceCalibration[key] = Math.round(perMora);
             if (!state.settings.voiceOverhead) state.settings.voiceOverhead = {};
             state.settings.voiceOverhead[key] = Math.round(overhead);
             persistState();
-            done(true, `声の速さを測定しました（1拍 ${Math.round(perMora)}ms・前後の間 ${Math.round(overhead)}ms）`);
+            finish(true, `声の速さを測定しました（1拍 ${Math.round(perMora)}ms・前後の間 ${Math.round(overhead)}ms）`);
           };
-          utter.onerror = () => { if (finished || myRun !== calibRunId) return; finished = true; clearTimeout(guard); done(false, '測定できませんでした。音声が出ているか確認してください'); };
+          utter.onerror = () => { if (finished || myRun !== calibRunId) return; finished = true; clearTimeout(guard); finish(false, '測定できませんでした。音声が出ているか確認してください'); };
           window.speechSynthesis.speak(utter);
         };
         speakOne(0);
       }
 
       function stopSyncEngine(byUser = true) {
+        calibRunId++;
+        if (calibAbort) { const cb = calibAbort; calibAbort = null; setTimeout(cb, 0); }
         syncEngine.cancelledByUser = byUser;
         syncEngine.running = false; syncEngine.started = false;
         if (syncEngine.rafId !== null) { cancelAnimationFrame(syncEngine.rafId); syncEngine.rafId = null; }
@@ -2795,9 +2806,10 @@
           btn.disabled = true;
           runVoiceCalibration(
             status => { btn.textContent = `${status}（テスト音声が流れます）`; },
-            (ok, message) => { showToast(message, ok ? 'success' : 'error'); if (state.bz.phase === 'idle') renderBuzzerStage(); }
+            (ok, message) => { if (message) showToast(message, ok ? 'success' : 'error'); if (state.bz.phase === 'idle' && state.activeTab === 'buzzer' && state.questions.length) renderBuzzerStage(); }
           );
         });
+        document.getElementById('bzBuzzBtn')?.addEventListener('click', triggerBuzz);
         document.getElementById('bzRevealBtn')?.addEventListener('click', revealBuzzerAnswer);
         document.getElementById('bzReplayBtn').addEventListener('click', () => {
           if (state.bz.phase === 'revealed') replayAudioOnly(q.q); else startReadingBuzzer();
@@ -3320,7 +3332,7 @@
           btn.disabled = true;
           runVoiceCalibration(
             status => { statusEl.textContent = status; },
-            (ok, message) => { btn.disabled = false; statusEl.textContent = ok ? '測定完了' : '測定失敗'; showToast(message, ok ? 'success' : 'error'); }
+            (ok, message) => { btn.disabled = false; statusEl.textContent = ok ? '測定完了' : (message ? '測定失敗' : '待機中'); if (message) showToast(message, ok ? 'success' : 'error'); }
           );
         });
         document.getElementById('tunerTestStopBtn').addEventListener('click', () => {
