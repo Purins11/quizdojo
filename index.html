@@ -1150,6 +1150,7 @@
                 <span class="badge badge-source mono" id="tunerTestStatus">待機中</span>
                 <button type="button" class="btn btn-primary btn-sm" id="tunerTestBtn">🔊 同期テスト (試聴)</button>
                 <button type="button" class="btn btn-sm" id="tunerTestStopBtn">停止</button>
+                <button type="button" class="btn btn-soft btn-sm" id="recalibBtn">声の速さを測り直す</button>
               </div>
             </div>
             <div class="tuner-test-text" id="tunerTestText">
@@ -1224,7 +1225,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.10.0';
+      const APP_VERSION = '1.10.1';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1266,6 +1267,10 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.10.1', date: '2026-12-04', items: [
+          ['fix', '音声つきのとき、問題文の後ろへ行くほど文字が声より遅れる問題を修正。声の速さの測り方を改善しました'],
+          ['improve', 'この更新のあと、出題前の画面に「声の速さを測る」がもう一度出ます。一度押して測り直してください（「設定」→「音声」からも測り直せます）']
+        ] },
         { v: '1.10.0', date: '2026-12-04', items: [
           ['add', '今日の練習数と、連続日数が見えるようになりました（出題前と練習後の画面）。1問でも答えた日は連続に数えます'],
           ['add', '1日の目標を設定できます（「設定」→「1日の目標」。目標なしにもできます）'],
@@ -1408,6 +1413,8 @@
           voiceURI: '',
           textOffsetMs: 0,
           voiceCalibration: {},
+          voiceOverhead: {},
+          calibGen: 2,     // 声の速さの測り方の世代（1 = 旧方式。旧方式の測定値は使わない）
           displayMode: 'normal',
           hideFurigana: false,
           sound: true,
@@ -1657,12 +1664,20 @@
           // 以前のバージョンのデータ: 難問に分類されたセットがあれば難問モードをオンにする
           if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = state.questions.some(q => q.category === 'hard');
           migrateSpeedDefaults(data.settings);
+          migrateCalibration(data.settings);
           rebuildIndexes();
         } catch (_) {}
       }
 
       // 以前の標準値（1.15x・75ms/字 など）のまま使っている場合だけ、新しい標準の速さに置き換える。
       // 自分で速さを変えていた場合はそのまま残す。
+      function migrateCalibration(savedSettings) {
+        if (((savedSettings || {}).calibGen || 1) >= 2) return;
+        state.settings.voiceCalibration = {};
+        state.settings.voiceOverhead = {};
+        state.settings.calibGen = 2;
+      }
+
       function migrateSpeedDefaults(savedSettings) {
         const gen = (savedSettings || {}).speedDefaults || 1;
         if (gen >= 4) return;
@@ -1883,14 +1898,70 @@
         return Object.keys(state.settings.voiceCalibration).some(k => k.startsWith(prefix) && state.settings.voiceCalibration[k]);
       }
 
+      // 声の速さの測り方:
+      // 読み上げにかかる時間 = 前後の間（読み始め・読み終わりの無音）＋ 1拍あたりの時間 × 拍数、と考える。
+      // 以前は「全体の時間 ÷ 拍数」で測っていたため、前後の間のぶんだけ声を実際より遅く見積もり、
+      // 文字が後ろへ行くほど遅れていた。短い文と長い文の2つを読ませて、その差から1拍あたりの時間だけを取り出す。
+      function getVoiceOverhead(rate) {
+        const v = (state.settings.voiceOverhead || {})[voiceCalibrationKey(rate)];
+        return typeof v === 'number' ? v : 0;
+      }
+
+      // 問題を最後まで読み切ったときの実測で、少しずつ補正する（前後の間を引いてから計算する）
       function updateVoiceCalibration(actualMs, totalMora, rate) {
-        if (actualMs < 800 || totalMora < 5) return;
-        const measured = actualMs / totalMora;
+        if (actualMs < 1500 || totalMora < 15) return;
+        const measured = (actualMs - getVoiceOverhead(rate)) / totalMora;
         if (measured < 50 || measured > 500) return;
         const key = voiceCalibrationKey(rate);
         const prev = state.settings.voiceCalibration[key];
-        state.settings.voiceCalibration[key] = Math.round(prev ? prev * 0.5 + measured * 0.5 : measured);
+        state.settings.voiceCalibration[key] = Math.round(prev ? prev * 0.7 + measured * 0.3 : measured);
         persistState();
+      }
+
+      const CALIB_SHORT_PHRASE = '音声の速さを測っています。';
+      let calibRunId = 0;
+
+      // 短い文と長い文を続けて読ませて、声の速さを測る。done(成功したか, 結果の説明)
+      function runVoiceCalibration(onStatus, done) {
+        if (!('speechSynthesis' in window)) { done(false, 'このブラウザは音声読み上げに対応していません'); return; }
+        stopSyncEngine(true);
+        const myRun = ++calibRunId;
+        const rate = Number(getActiveModeSettings().ttsRate) || 1;
+        const phrases = [CALIB_SHORT_PHRASE, GENERIC_SYNC_TEST_PHRASE];
+        const results = [];
+        const speakOne = i => {
+          if (myRun !== calibRunId) return;
+          onStatus(`測定中… ${i + 1} / ${phrases.length}`);
+          const text = phrases[i];
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'ja-JP'; utter.rate = rate;
+          const voice = getSelectedVoice();
+          if (voice) utter.voice = voice;
+          let t0 = 0, finished = false;
+          const guard = setTimeout(() => { if (!finished && myRun === calibRunId) { finished = true; calibRunId++; try { window.speechSynthesis.cancel(); } catch (_) {} done(false, '測定できませんでした。音声が出ているか確認してください'); } }, 25000);
+          utter.onstart = () => { t0 = performance.now(); };
+          utter.onend = () => {
+            if (finished || myRun !== calibRunId) return;
+            finished = true; clearTimeout(guard);
+            if (!t0) { done(false, '測定できませんでした。音声が出ているか確認してください'); return; }
+            results.push({ ms: performance.now() - t0, mora: buildCumulativeMoraWeights(text).totalMora });
+            if (i + 1 < phrases.length) { setTimeout(() => speakOne(i + 1), 250); return; }
+            const [s, l] = results;
+            let perMora = (l.ms - s.ms) / (l.mora - s.mora);
+            let overhead = s.ms - perMora * s.mora;
+            if (!(perMora >= 50 && perMora <= 500) || overhead < -400 || overhead > 2500) { perMora = l.ms / l.mora; overhead = 0; }
+            if (!(perMora >= 50 && perMora <= 500)) { done(false, '測定できませんでした。もう一度お試しください'); return; }
+            const key = voiceCalibrationKey(rate);
+            state.settings.voiceCalibration[key] = Math.round(perMora);
+            if (!state.settings.voiceOverhead) state.settings.voiceOverhead = {};
+            state.settings.voiceOverhead[key] = Math.round(overhead);
+            persistState();
+            done(true, `声の速さを測定しました（1拍 ${Math.round(perMora)}ms・前後の間 ${Math.round(overhead)}ms）`);
+          };
+          utter.onerror = () => { if (finished || myRun !== calibRunId) return; finished = true; clearTimeout(guard); done(false, '測定できませんでした。音声が出ているか確認してください'); };
+          window.speechSynthesis.speak(utter);
+        };
+        speakOne(0);
       }
 
       function stopSyncEngine(byUser = true) {
@@ -1903,6 +1974,7 @@
       }
 
       function startSyncEngine(rawText, options) {
+        calibRunId++; // 測定の途中なら打ち切る
         stopSyncEngine(true);
         const { displayText, spokenText, spokenToDisplay } = buildSpeechAndDisplayMap(rawText);
         const { cum, totalMora } = buildCumulativeMoraWeights(spokenText);
@@ -2720,18 +2792,12 @@
         document.getElementById('bzStartBtn')?.addEventListener('click', startReadingBuzzer);
         document.getElementById('bzCalibBtn')?.addEventListener('click', e => {
           const btn = e.currentTarget;
-          btn.disabled = true; btn.textContent = '測定中…（テスト音声が流れます）';
-          startSyncEngine(GENERIC_SYNC_TEST_PHRASE, {
-            useSpeech: true,
-            onProgress: () => {},
-            onComplete: () => {
-              const r = Number(getActiveModeSettings().ttsRate) || 1;
-              showToast(hasVoiceCalibration(r) ? '声の速さを測定しました' : '測定できませんでした。音声が出ているか確認してください', hasVoiceCalibration(r) ? 'success' : 'error');
-              if (state.bz.phase === 'idle') renderBuzzerStage();
-            }
-          });
+          btn.disabled = true;
+          runVoiceCalibration(
+            status => { btn.textContent = `${status}（テスト音声が流れます）`; },
+            (ok, message) => { showToast(message, ok ? 'success' : 'error'); if (state.bz.phase === 'idle') renderBuzzerStage(); }
+          );
         });
-        document.getElementById('bzBuzzBtn')?.addEventListener('click', triggerBuzz);
         document.getElementById('bzRevealBtn')?.addEventListener('click', revealBuzzerAnswer);
         document.getElementById('bzReplayBtn').addEventListener('click', () => {
           if (state.bz.phase === 'revealed') replayAudioOnly(q.q); else startReadingBuzzer();
@@ -2961,6 +3027,7 @@
         if (data.settings) state.settings = { ...state.settings, ...data.settings };
         if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = data.questions.some(q => q.category === 'hard');
         migrateSpeedDefaults(data.settings);
+        migrateCalibration(data.settings);
         pendingRestore = null; renderRestoreConfirm();
         rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
         showToast(`復元完了 (${state.questions.length}問)`, 'success');
@@ -3248,7 +3315,16 @@
             onComplete: () => { const r = Number(getActiveModeSettings().ttsRate) || 1; statusEl.textContent = state.settings.tts ? `完了（声の速さ ${getCalibratedMsPerMora(r)}ms/拍${hasVoiceCalibration(r) ? '・測定済み' : '・未測定'}）` : '完了'; }
           });
         });
+        document.getElementById('recalibBtn').addEventListener('click', e => {
+          const btn = e.currentTarget, statusEl = document.getElementById('tunerTestStatus');
+          btn.disabled = true;
+          runVoiceCalibration(
+            status => { statusEl.textContent = status; },
+            (ok, message) => { btn.disabled = false; statusEl.textContent = ok ? '測定完了' : '測定失敗'; showToast(message, ok ? 'success' : 'error'); }
+          );
+        });
         document.getElementById('tunerTestStopBtn').addEventListener('click', () => {
+          calibRunId++; document.getElementById('recalibBtn').disabled = false;
           stopSyncEngine(true);
           document.getElementById('tunerTestStatus').textContent = '停止';
           document.getElementById('tunerTestText').textContent = GENERIC_SYNC_TEST_PHRASE;
