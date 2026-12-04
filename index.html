@@ -725,6 +725,11 @@
       margin: 16px auto 0; max-width: 360px; padding: 12px 14px; border: 1px dashed var(--accent-border);
       border-radius: var(--radius-md); font-size: 12.5px; display: flex; flex-direction: column; gap: 10px; align-items: center;
     }
+    .syncwiz-status { font-size: 13.5px; font-weight: 700; text-align: center; min-height: 1.5em; }
+    .syncwiz-text { margin: 12px 0; padding: 16px 14px; min-height: 5.2em; background: var(--bg-elevated); border-radius: var(--radius-md); }
+    .syncwiz-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .syncwiz-choices .btn { padding: 14px 4px; font-weight: 700; }
+    .syncwiz-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
     .inapp-notice {
       margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--amber-border); background: var(--amber-soft);
       border-radius: var(--radius-md); font-size: 13px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
@@ -1063,6 +1068,31 @@
     </div>
   </div>
 
+  <!-- Sync Wizard Modal -->
+  <div class="modal-backdrop" id="syncWizardModal" role="dialog" aria-modal="true" aria-labelledby="syncWizardTitle">
+    <div class="modal-panel" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="syncWizardTitle">音声を合わせる</h2>
+        <button type="button" class="btn btn-sm" id="syncWizardCloseBtn">あとで</button>
+      </div>
+      <div class="modal-body">
+        <div class="syncwiz-status" id="syncWizStatus" aria-live="polite"></div>
+        <div class="syncwiz-text question-text reveal-text" id="syncWizText"></div>
+        <div class="syncwiz-choices" id="syncWizChoices">
+          <button type="button" class="btn" id="syncTextFirstBtn">文字が先</button>
+          <button type="button" class="btn btn-primary" id="syncOkBtn">ぴったり</button>
+          <button type="button" class="btn" id="syncVoiceFirstBtn">声が先</button>
+        </div>
+        <div style="text-align:center;"><button type="button" class="btn btn-primary" id="syncRetryBtn" style="display:none;">もう一度測る</button></div>
+        <div class="syncwiz-sub">
+          <span class="mono" id="syncWizOffset"></span>
+          <button type="button" class="btn btn-sm" id="syncReplayBtn">もう一度聞く</button>
+        </div>
+        <p class="settings-note" style="margin:10px 0 0;">音量を上げて、いつも使うイヤホンやスピーカーで試してください。あとから「設定」→「音声」でやり直せます。</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-panel" style="max-width:600px;">
@@ -1135,7 +1165,7 @@
                 <span>タイミング補正 (Offset)</span>
                 <span class="mono" id="textOffsetLabel" style="color:var(--accent);">0ms</span>
               </div>
-              <input type="range" id="textOffsetSlider" class="range-slider" min="-800" max="800" step="25" value="0" />
+              <input type="range" id="textOffsetSlider" class="range-slider" min="-1500" max="1500" step="25" value="0" />
               <div class="tuner-slider-labels"><span>← 文字を早める</span><span>0ms</span><span>遅らせる →</span></div>
             </div>
 
@@ -1150,7 +1180,7 @@
                 <span class="badge badge-source mono" id="tunerTestStatus">待機中</span>
                 <button type="button" class="btn btn-primary btn-sm" id="tunerTestBtn">🔊 同期テスト (試聴)</button>
                 <button type="button" class="btn btn-sm" id="tunerTestStopBtn">停止</button>
-                <button type="button" class="btn btn-soft btn-sm" id="recalibBtn">声の速さを測り直す</button>
+                <button type="button" class="btn btn-soft btn-sm" id="resyncBtn">音声を合わせ直す</button>
               </div>
             </div>
             <div class="tuner-test-text" id="tunerTestText">
@@ -1225,7 +1255,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.11.2';
+      const APP_VERSION = '1.12.0';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1267,6 +1297,10 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.12.0', date: '2026-12-05', items: [
+          ['new', '「音声を合わせる」を追加。テスト音声を聞いて「文字が先」「ぴったり」「声が先」を選ぶだけで、その端末に合うように自動で調整します（約30秒）。端末やイヤホンによって音の遅れが違うため、最初に一度だけお願いします'],
+          ['improve', '設定の「声の速さを測り直す」を「音声を合わせ直す」にまとめました。タイミング補正の幅も ±1500ms に広げました']
+        ] },
         { v: '1.11.2', date: '2026-12-05', items: [
           ['remove', '「スラッシュの位置」の設定をなくしました。スラッシュは、ボタンを押した瞬間の位置に付きます（文字と声をそろえたので、調整なしで合うようになったため）']
         ] },
@@ -1436,6 +1470,7 @@
           hideFurigana: false,
           sound: true,
           latencyGen: 2,   // 端末ごとの音声の遅れの標準値の世代
+          syncSetupDone: false, // 「音声を合わせる」を済ませたか
           speedDefaults: 4, // 標準の速さの世代（1: 1.15x・75ms/字 → 2: 1.00x・140ms/字 → 3: 0.85x → 4: 0.90x）
           dailyGoal: 20,   // 1日の目標（問）。0 = 目標なし
           hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
@@ -1683,6 +1718,7 @@
           if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = state.questions.some(q => q.category === 'hard');
           migrateSpeedDefaults(data.settings);
           migrateCalibration(data.settings);
+          if (typeof (data.settings || {}).syncSetupDone !== 'boolean') state.settings.syncSetupDone = Number((data.settings || {}).textOffsetMs) !== 0 && !isNaN(Number((data.settings || {}).textOffsetMs));
           migrateLatency(data.settings);
           rebuildIndexes();
         } catch (_) {}
@@ -2756,8 +2792,8 @@
         let qBoxHtml = '';
         if (state.bz.phase === 'idle') {
           const voiceOn = 'speechSynthesis' in window && state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
-          const needCalib = voiceOn && !hasAnyVoiceCalibration(Number(ms.ttsRate) || 1);
-          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div>下のボタンで出題開始</div>${renderTodayStrip()}${needCalib ? `<div class="calib-box"><div>この端末の声の速さをまだ測っていません。測ると、文字と音声がそろいます。</div><button type="button" class="btn btn-soft btn-sm" id="bzCalibBtn">声の速さを測る（約6秒）</button></div>` : ''}</div>`;
+          const needSync = voiceOn && (!state.settings.syncSetupDone || !hasAnyVoiceCalibration(Number(ms.ttsRate) || 1));
+          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div>下のボタンで出題開始</div>${renderTodayStrip()}${needSync ? `<div class="calib-box"><div>最初に、音声と文字を合わせましょう（約30秒）。端末によって音の遅れが違うためです。</div><button type="button" class="btn btn-primary btn-sm" id="bzSyncSetupBtn">音声を合わせる</button></div>` : ''}</div>`;
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
           qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="blind-indicator"><div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><div style="font-weight:800;">ブラインド聴覚モード再生中…</div></div>`
@@ -2824,14 +2860,7 @@
           ${actionHtml}`;
 
         document.getElementById('bzStartBtn')?.addEventListener('click', startReadingBuzzer);
-        document.getElementById('bzCalibBtn')?.addEventListener('click', e => {
-          const btn = e.currentTarget;
-          btn.disabled = true;
-          runVoiceCalibration(
-            status => { btn.textContent = `${status}（テスト音声が流れます）`; },
-            (ok, message) => { if (message) showToast(message, ok ? 'success' : 'error'); if (state.bz.phase === 'idle' && state.activeTab === 'buzzer' && state.questions.length) renderBuzzerStage(); }
-          );
-        });
+        document.getElementById('bzSyncSetupBtn')?.addEventListener('click', openSyncWizard);
         document.getElementById('bzBuzzBtn')?.addEventListener('click', triggerBuzz);
         document.getElementById('bzRevealBtn')?.addEventListener('click', revealBuzzerAnswer);
         document.getElementById('bzReplayBtn').addEventListener('click', () => {
@@ -3182,10 +3211,104 @@
         document.getElementById('feedbackOptions').innerHTML = html;
         document.getElementById('feedbackModal').classList.add('open');
       }
+      // ------------------------------------------------------------
+      // 音声を合わせる（耳で聞いて合わせるガイド）
+      // 端末の音の遅れはアプリから測れないので、聞こえ方を答えてもらって補正する
+      // ------------------------------------------------------------
+      const SYNC_WIZARD_PHRASE = 'テストです。声と文字が、同じ速さで進んでいるか見てください。';
+      const SYNC_OFFSET_LIMIT = 1500;
+      const syncWiz = { open: false, run: 0, step: 200, lastDir: 0 };
+
+      function setSyncWizardUI(mode, statusText) {
+        // mode: 'measuring' | 'playing' | 'ask' | 'failed'
+        document.getElementById('syncWizStatus').textContent = statusText;
+        const ask = mode === 'ask';
+        document.getElementById('syncWizChoices').style.display = mode === 'failed' ? 'none' : '';
+        ['syncTextFirstBtn', 'syncOkBtn', 'syncVoiceFirstBtn'].forEach(id => { document.getElementById(id).disabled = !ask; });
+        document.getElementById('syncReplayBtn').disabled = !ask;
+        document.getElementById('syncRetryBtn').style.display = mode === 'failed' ? '' : 'none';
+        const off = Number(state.settings.textOffsetMs) || 0;
+        document.getElementById('syncWizOffset').textContent = mode === 'measuring' || mode === 'failed' ? '' : `補正 ${off > 0 ? '+' : ''}${off}ms`;
+      }
+
+      function resetSyncWizardText() {
+        const el = document.getElementById('syncWizText');
+        el.innerHTML = renderRevealSpans(buildSpeechAndDisplayMap(SYNC_WIZARD_PHRASE).displayText, 0, false);
+        el.dataset.shown = '0';
+        return el;
+      }
+
+      function openSyncWizard() {
+        if (!('speechSynthesis' in window)) { showToast('このブラウザは音声読み上げに対応していません', 'error'); return; }
+        stopSyncEngine(true);
+        if (state.questions.length && (state.bz.phase === 'reading' || state.bz.phase === 'waiting')) {
+          state.bz.phase = 'idle'; state.bz.revealIdx = 0; state.bz.statusText = '待機中'; renderBuzzerStage();
+        }
+        syncWiz.open = true; syncWiz.step = 200; syncWiz.lastDir = 0;
+        document.getElementById('syncWizardModal').classList.add('open');
+        measureSyncWizard();
+      }
+
+      function measureSyncWizard() {
+        const myRun = ++syncWiz.run;
+        resetSyncWizardText();
+        setSyncWizardUI('measuring', 'まず声の速さを測っています…（テスト音声が流れます）');
+        runVoiceCalibration(
+          status => { if (syncWiz.open && myRun === syncWiz.run) document.getElementById('syncWizStatus').textContent = `${status}（テスト音声が流れます）`; },
+          (ok, message) => {
+            if (!syncWiz.open || myRun !== syncWiz.run) return;
+            if (!ok) { setSyncWizardUI('failed', message || '測定を中断しました'); return; }
+            setTimeout(() => { if (syncWiz.open && myRun === syncWiz.run) playSyncWizardSample(); }, 400);
+          }
+        );
+      }
+
+      function playSyncWizardSample() {
+        if (!syncWiz.open) return;
+        const myRun = ++syncWiz.run;
+        const el = resetSyncWizardText();
+        setSyncWizardUI('playing', '声と文字を見比べてください…');
+        startSyncEngine(SYNC_WIZARD_PHRASE, {
+          useSpeech: true,
+          onProgress: idx => { if (syncWiz.open && myRun === syncWiz.run) revealChars(el, idx); },
+          onComplete: () => { if (syncWiz.open && myRun === syncWiz.run) setSyncWizardUI('ask', 'どちらが先に進んでいましたか？'); }
+        });
+      }
+
+      function adjustSyncWizard(dir) {
+        // dir: +1 = 文字が先だった → 文字を遅らせる / -1 = 声が先だった → 文字を早める
+        if (!syncWiz.open) return;
+        if (syncWiz.lastDir && syncWiz.lastDir !== dir) syncWiz.step = Math.max(50, Math.round(syncWiz.step / 2 / 25) * 25);
+        syncWiz.lastDir = dir;
+        const cur = Number(state.settings.textOffsetMs) || 0;
+        const next = Math.max(-SYNC_OFFSET_LIMIT, Math.min(SYNC_OFFSET_LIMIT, cur + dir * syncWiz.step));
+        if (next === cur) { showToast('これ以上は調整できません。イヤホンや音声の種類を変えてみてください', 'error'); return; }
+        state.settings.textOffsetMs = next;
+        persistState(); updateTunerUI();
+        playSyncWizardSample();
+      }
+
+      function finishSyncWizard() {
+        if (!syncWiz.open) return;
+        state.settings.syncSetupDone = true;
+        persistState();
+        closeSyncWizard();
+        showToast('音声を合わせました', 'success');
+      }
+
+      function closeSyncWizard() {
+        if (!syncWiz.open) return;
+        syncWiz.open = false; syncWiz.run++;
+        stopSyncEngine(true);
+        document.getElementById('syncWizardModal').classList.remove('open');
+        if (state.activeTab === 'buzzer' && state.questions.length && state.bz.phase === 'idle') renderBuzzerStage();
+      }
+
       function closeFeedbackModal() { document.getElementById('feedbackModal').classList.remove('open'); }
 
       // Keyboard Shortcuts
       document.addEventListener('keydown', e => {
+        if (document.getElementById('syncWizardModal').classList.contains('open')) { if (e.key === 'Escape') closeSyncWizard(); return; }
         if (document.getElementById('changelogModal').classList.contains('open')) { if (e.key === 'Escape') closeChangelogModal(); return; }
         if (document.getElementById('settingsModal').classList.contains('open')) { if (e.key === 'Escape') closeSettingsModal(); return; }
         if (document.getElementById('feedbackModal').classList.contains('open')) { if (e.key === 'Escape') closeFeedbackModal(); return; }
@@ -3247,6 +3370,12 @@
         document.getElementById('openChangelogBtn').textContent = `v${APP_VERSION} 更新履歴`;
         document.getElementById('openChangelogBtn').addEventListener('click', openChangelogModal);
         document.getElementById('closeChangelogBtn').addEventListener('click', closeChangelogModal);
+        document.getElementById('syncWizardCloseBtn').addEventListener('click', closeSyncWizard);
+        document.getElementById('syncTextFirstBtn').addEventListener('click', () => adjustSyncWizard(1));
+        document.getElementById('syncVoiceFirstBtn').addEventListener('click', () => adjustSyncWizard(-1));
+        document.getElementById('syncOkBtn').addEventListener('click', finishSyncWizard);
+        document.getElementById('syncReplayBtn').addEventListener('click', playSyncWizardSample);
+        document.getElementById('syncRetryBtn').addEventListener('click', measureSyncWizard);
         document.getElementById('changelogModal').addEventListener('click', e => { if (e.target.id === 'changelogModal') closeChangelogModal(); });
         document.getElementById('loadSampleBtn').addEventListener('click', loadSampleQuestions);
         document.getElementById('copyAppLinkBtn').addEventListener('click', async () => {
@@ -3350,16 +3479,8 @@
             onComplete: () => { const r = Number(getActiveModeSettings().ttsRate) || 1; statusEl.textContent = state.settings.tts ? `完了（声の速さ ${getCalibratedMsPerMora(r)}ms/拍${hasVoiceCalibration(r) ? '・測定済み' : '・未測定'}）` : '完了'; }
           });
         });
-        document.getElementById('recalibBtn').addEventListener('click', e => {
-          const btn = e.currentTarget, statusEl = document.getElementById('tunerTestStatus');
-          btn.disabled = true;
-          runVoiceCalibration(
-            status => { statusEl.textContent = status; },
-            (ok, message) => { btn.disabled = false; statusEl.textContent = ok ? '測定完了' : (message ? '測定失敗' : '待機中'); if (message) showToast(message, ok ? 'success' : 'error'); }
-          );
-        });
+        document.getElementById('resyncBtn').addEventListener('click', () => { closeSettingsModal(); openSyncWizard(); });
         document.getElementById('tunerTestStopBtn').addEventListener('click', () => {
-          calibRunId++; document.getElementById('recalibBtn').disabled = false;
           stopSyncEngine(true);
           document.getElementById('tunerTestStatus').textContent = '停止';
           document.getElementById('tunerTestText').textContent = GENERIC_SYNC_TEST_PHRASE;
