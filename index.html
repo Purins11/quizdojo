@@ -1101,9 +1101,9 @@
           <div class="tuner-item" style="margin-top:10px;">
             <div class="tuner-item-head">
               <span>スラッシュの位置</span>
-              <span class="mono" id="buzzBackLabel" style="color:var(--accent);">0.20秒 手前</span>
+              <span class="mono" id="buzzBackLabel" style="color:var(--accent);">押した瞬間</span>
             </div>
-            <input type="range" id="buzzBackSlider" class="range-slider" min="0" max="500" step="50" value="200" />
+            <input type="range" id="buzzBackSlider" class="range-slider" min="0" max="500" step="50" value="0" />
             <div class="tuner-slider-labels"><span>押した瞬間</span><span>0.5秒 手前</span></div>
           </div>
           <p class="settings-note">「ここだ」と思ってから指が届くまでのあいだにも、読み上げは進みます。そのぶんスラッシュを手前に置いて、判断した位置に近づけます。「押した瞬間」にすると、ボタンを押した時点の位置がそのまま記録されます。</p>
@@ -1235,7 +1235,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.11.0';
+      const APP_VERSION = '1.11.1';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1277,6 +1277,10 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.11.1', date: '2026-12-05', items: [
+          ['fix', 'Android で、文字が声より少し先に出ていたのを修正（文字を0.3秒遅らせて声にそろえました）。これで、押した位置とスラッシュが合いやすくなります'],
+          ['improve', '「スラッシュの位置」の標準を「押した瞬間」に戻しました。手前に置きたい場合は「設定」→「出題」で変えられます']
+        ] },
         { v: '1.11.0', date: '2026-12-05', items: [
           ['improve', 'スラッシュを、ボタンを押した瞬間より少し手前（0.2秒ぶん）に置くようにしました。「ここだ」と判断した位置に近くなります'],
           ['add', '「設定」→「出題」の「スラッシュの位置」で、手前にする量を変えられます（「押した瞬間」にもできます）']
@@ -1400,9 +1404,11 @@
         ] }
       ];
       const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      // 「読み上げ開始」の合図から実際に声が出るまでの遅れの見積もり。iPhone / iPad は合図が早めに来るので文字を少し待たせる。
-      // Android や PC では合図と声がほぼ同時なので待たせない。
-      const BASE_AUDIO_LATENCY_MS = IS_IOS ? 100 : 0;
+      const IS_ANDROID = /Android/i.test(navigator.userAgent);
+      // 「読み上げ開始」の合図から、実際に声が耳に届くまでの遅れ。このぶん文字を待たせて声とそろえる。
+      // 実機で合わせた値: iPhone / iPad 100ms、Android 300ms。PC は合図と声がほぼ同時として 0。
+      // 設定の「タイミング補正」は、この上に足される個人ごとの微調整。
+      const BASE_AUDIO_LATENCY_MS = IS_IOS ? 100 : (IS_ANDROID ? 300 : 0);
       const SRS_NEW_PER_SESSION = 20; // スマート復習1セッションあたりの新規問題数
 
       // ---- フィードバック設定 ----------------------------------------
@@ -1436,7 +1442,8 @@
           displayMode: 'normal',
           hideFurigana: false,
           sound: true,
-          buzzBackMs: 200, // スラッシュを押した瞬間より何ミリ秒ぶん手前に置くか（反応時間の補正）
+          buzzBackMs: 0,   // スラッシュを押した瞬間より何ミリ秒ぶん手前に置くか（反応時間の補正）。0 = 押した瞬間
+          latencyGen: 2,   // 端末ごとの音声の遅れの標準値の世代
           speedDefaults: 4, // 標準の速さの世代（1: 1.15x・75ms/字 → 2: 1.00x・140ms/字 → 3: 0.85x → 4: 0.90x）
           dailyGoal: 20,   // 1日の目標（問）。0 = 目標なし
           hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
@@ -1684,6 +1691,7 @@
           if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = state.questions.some(q => q.category === 'hard');
           migrateSpeedDefaults(data.settings);
           migrateCalibration(data.settings);
+          migrateLatency(data.settings);
           rebuildIndexes();
         } catch (_) {}
       }
@@ -1695,6 +1703,16 @@
         state.settings.voiceCalibration = {};
         state.settings.voiceOverhead = {};
         state.settings.calibGen = 2;
+      }
+
+      // v1.11.1: Android の標準の遅れ（300ms）を入れたのに合わせて、一度だけ調整する。
+      // ・Android で「タイミング補正」を自分で +300ms 以上にしていた人は、そのぶんを引く（二重に遅れないように）
+      // ・「スラッシュの位置」が v1.11.0 の標準（0.2秒手前）のままの人は、新しい標準（押した瞬間）にする
+      function migrateLatency(savedSettings) {
+        if (((savedSettings || {}).latencyGen || 1) >= 2) return;
+        if (IS_ANDROID && Number(state.settings.textOffsetMs) >= 300) state.settings.textOffsetMs = Number(state.settings.textOffsetMs) - 300;
+        if (Number(state.settings.buzzBackMs) === 200) state.settings.buzzBackMs = 0;
+        state.settings.latencyGen = 2;
       }
 
       function migrateSpeedDefaults(savedSettings) {
