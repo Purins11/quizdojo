@@ -11,6 +11,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
   <meta name="apple-mobile-web-app-title" content="QuizDojo" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" id="themeColorMeta" content="#ffffff" />
   <!-- リンクを貼ったときのプレビュー（X・LINE・Discordなど） -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="QuizDojo — 手持ちの問題集で早押し練習" />
@@ -1017,6 +1019,7 @@
     不具合・要望は <button type="button" id="footerFeedbackBtn">💬 フィードバック</button> へ
     <span style="margin:0 6px;">|</span>
     <button type="button" id="openChangelogBtn">更新履歴</button>
+    <div id="installRow" class="hidden" style="margin-top:10px;"><button type="button" id="installAppBtn">📲 アプリとしてインストール</button></div>
     <div style="margin-top:6px;">作：sylow</div>
   </footer>
 
@@ -1130,6 +1133,15 @@
         </section>
 
         <section class="settings-group">
+          <h3>アプリとして使う</h3>
+          <div class="settings-row">
+            <button type="button" class="btn btn-soft btn-sm hidden" id="installAppBtn2">📲 アプリとしてインストール</button>
+            <span class="badge badge-emerald hidden" id="installedBadge">インストール済み</span>
+          </div>
+          <p class="settings-note" id="installNote">ホーム画面にアイコンを置いて、アプリのように全画面で開けます。ネットにつながっていなくても使えます。<br>Android（Chrome）：上のボタン、またはメニューの「アプリをインストール」「ホーム画面に追加」から。<br>iPhone（Safari）：共有ボタン →「ホーム画面に追加」。iPhoneでは保存場所がSafariと別になるので、追加したあとはホーム画面のアイコンから開いて問題集を読み込んでください。</p>
+        </section>
+
+        <section class="settings-group">
           <h3>難問モード</h3>
           <div class="settings-row">
             <label class="toggle-pill" id="pillHardMode">
@@ -1170,7 +1182,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.8.3';
+      const APP_VERSION = '1.9.0';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1212,6 +1224,10 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.9.0', date: '2026-12-04', items: [
+          ['add', 'アプリとしてインストールできるようになりました（Android / PC の Chrome）。ホーム画面のアイコンから全画面で開けます'],
+          ['add', '一度開いたあとは、ネットにつながっていなくても使えるようになりました']
+        ] },
         { v: '1.8.3', date: '2026-12-04', items: [
           ['add', 'アイコンを追加。ホーム画面に追加すると QuizDojo のアイコンで並びます。リンクを貼ったときのプレビュー画像も付きました']
         ] },
@@ -2168,6 +2184,7 @@
       function applyTheme() {
         document.documentElement.dataset.theme = state.theme;
         document.getElementById('themeSelect').value = state.themeExplicit ? state.theme : 'auto';
+        document.getElementById('themeColorMeta').content = state.theme === 'dark' ? '#151d31' : '#ffffff';
       }
 
       function updateGlobalUI() {
@@ -3120,6 +3137,32 @@
         document.getElementById('inAppOpenLink').href = url.toString();
         document.getElementById('inAppNotice').classList.remove('hidden');
       }
+
+      // ---- アプリとしてインストール（PWA）------------------------------
+      // オフラインでも開けるよう、https で開いているときだけ裏方（Service Worker）を登録する
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+      }
+      let deferredInstallPrompt = null;
+      const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      function refreshInstallUI() {
+        const canInstall = Boolean(deferredInstallPrompt) && !isStandalone();
+        document.getElementById('installRow').classList.toggle('hidden', !canInstall);
+        document.getElementById('installAppBtn2').classList.toggle('hidden', !canInstall);
+        document.getElementById('installedBadge').classList.toggle('hidden', !isStandalone());
+      }
+      async function runInstallPrompt() {
+        if (!deferredInstallPrompt) return;
+        const ev = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try { ev.prompt(); await ev.userChoice; } catch (_) {}
+        refreshInstallUI();
+      }
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; refreshInstallUI(); });
+      window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; refreshInstallUI(); showToast('インストールしました。ホーム画面のアイコンから開けます', 'success'); });
+      document.getElementById('installAppBtn').addEventListener('click', runInstallPrompt);
+      document.getElementById('installAppBtn2').addEventListener('click', runInstallPrompt);
+      refreshInstallUI();
 
       loadState();
       updateGlobalUI();
