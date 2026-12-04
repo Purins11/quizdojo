@@ -730,6 +730,31 @@
       border-radius: var(--radius-md); font-size: 13px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
     }
     .inapp-notice .inapp-sub { font-size: 12px; color: var(--text-secondary); }
+    .today-strip { margin: 16px auto 0; max-width: 340px; display: flex; flex-direction: column; gap: 7px; text-align: center; font-size: 13px; color: var(--text-secondary); }
+    .today-num { font-size: 30px; font-weight: 900; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; margin-right: 3px; }
+    .today-sub { display: block; margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+    .today-track { height: 6px; background: var(--bg-elevated); border-radius: 99px; overflow: hidden; }
+    .today-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .today-streak { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); }
+
+    .daily-card { padding: 14px 16px 12px; margin-bottom: 16px; }
+    .daily-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13.5px; margin-bottom: 8px; }
+    .daily-head span { font-size: 12px; color: var(--text-secondary); }
+    .daily-plot { position: relative; height: 116px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); }
+    .daily-col { flex: 1; height: 100%; padding: 0; border: none; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; z-index: 1; }
+    .daily-bar { display: block; width: 64%; max-width: 22px; background: var(--accent); border-radius: 4px 4px 0 0; opacity: 0.55; }
+    .daily-col.today .daily-bar, .daily-col.sel .daily-bar { opacity: 1; }
+    .daily-col.empty .daily-bar { background: var(--border-strong); border-radius: 1px; opacity: 1; }
+    .daily-val { font-size: 11px; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+    .daily-goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--border-strong); pointer-events: none; }
+    .daily-goal span { position: absolute; right: 0; top: -15px; font-size: 10.5px; color: var(--text-muted); background: var(--bg-card); padding-left: 4px; }
+    .daily-axis { display: flex; gap: 2px; margin-top: 4px; }
+    .daily-axis span { flex: 1; text-align: center; font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: visible; }
+    .daily-detail { margin-top: 8px; font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .daily-table { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+    .daily-table summary { cursor: pointer; }
+    .daily-table table { margin-top: 6px; border-collapse: collapse; width: 100%; color: var(--text-secondary); }
+    .daily-table th, .daily-table td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
     .judge-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
     .judge-btn { min-height: 76px; gap: 6px; touch-action: manipulation; }
     .judge-btn .srs-btn-title { font-size: 17px; font-weight: 900; }
@@ -894,6 +919,7 @@
     <!-- TAB 5: 問題一覧・分析 -->
     <section id="tab-analytics" class="tab-section hidden">
       <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="card daily-card" id="dailyChartCard"></div>
       <div class="filter-bar">
         <div class="filter-row">
           <input type="text" id="anSearchInput" class="text-input" placeholder="問題文・解答・メモを横断検索..." style="flex:1; min-width:200px;" />
@@ -1133,6 +1159,22 @@
         </section>
 
         <section class="settings-group">
+          <h3>1日の目標</h3>
+          <div class="settings-row">
+            <select id="dailyGoalSelect" class="select-input" aria-label="1日の目標">
+              <option value="0">目標なし</option>
+              <option value="10">1日 10問</option>
+              <option value="20">1日 20問</option>
+              <option value="30">1日 30問</option>
+              <option value="50">1日 50問</option>
+              <option value="100">1日 100問</option>
+              <option value="200">1日 200問</option>
+            </select>
+          </div>
+          <p class="settings-note">1問でも答えた日は「連続」に数えます。目標に届かなくても途切れません。1日の区切りは朝4時です。</p>
+        </section>
+
+        <section class="settings-group">
           <h3>アプリとして使う</h3>
           <div class="settings-row">
             <button type="button" class="btn btn-soft btn-sm hidden" id="installAppBtn2">📲 アプリとしてインストール</button>
@@ -1182,7 +1224,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.9.1';
+      const APP_VERSION = '1.10.0';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1224,6 +1266,11 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.10.0', date: '2026-12-04', items: [
+          ['add', '今日の練習数と、連続日数が見えるようになりました（出題前と練習後の画面）。1問でも答えた日は連続に数えます'],
+          ['add', '1日の目標を設定できます（「設定」→「1日の目標」。目標なしにもできます）'],
+          ['add', '「問題一覧・分析」に、直近14日の練習量のグラフを追加']
+        ] },
         { v: '1.9.1', date: '2026-12-04', items: [
           ['fix', 'Android で、音声つきのとき文字が声より遅れて表示され、スラッシュが手前に付く問題を修正']
         ] },
@@ -1355,6 +1402,7 @@
         questions: [],       // Strictly empty (0 questions) by default
         progress: {},
         reverseProgress: {},
+        daily: {},           // 日ごとの練習記録 { 'YYYY-MM-DD': { n: 答えた数, c: 正解数 } }
         settings: {
           tts: true,
           voiceURI: '',
@@ -1364,6 +1412,7 @@
           hideFurigana: false,
           sound: true,
           speedDefaults: 4, // 標準の速さの世代（1: 1.15x・75ms/字 → 2: 1.00x・140ms/字 → 3: 0.85x → 4: 0.90x）
+          dailyGoal: 20,   // 1日の目標（問）。0 = 目標なし
           hardMode: false, // 難問モード（オフのときは全セットをひとまとめに扱う）
           basic: { ...DEFAULT_MODE_SETTINGS.basic },
           hard:  { ...DEFAULT_MODE_SETTINGS.hard }
@@ -1579,6 +1628,7 @@
             questions: state.questions,
             progress: state.progress,
             reverseProgress: state.reverseProgress,
+            daily: state.daily,
             settings: state.settings
           }));
         } catch (_) {
@@ -1595,6 +1645,7 @@
           if (Array.isArray(data.questions)) state.questions = data.questions;
           if (data.progress && typeof data.progress === 'object') state.progress = data.progress;
           if (data.reverseProgress && typeof data.reverseProgress === 'object') state.reverseProgress = data.reverseProgress;
+          if (data.daily && typeof data.daily === 'object') state.daily = data.daily;
           if (data.settings && typeof data.settings === 'object') {
             state.settings = {
               ...state.settings,
@@ -1628,6 +1679,94 @@
         if (b.ttsRate === 0.85) b.ttsRate = D.basic.ttsRate;
         if (h.ttsRate === 0.85) h.ttsRate = D.hard.ttsRate;
         state.settings.speedDefaults = 4;
+      }
+
+      // ---- 日ごとの記録 ---------------------------------------------
+      // 1日の区切りは朝4時（深夜に練習しても、0時をまたいだだけで日付が変わらないように）
+      const DAY_MS = 86400000, DAY_START_HOUR = 4;
+      function dayKey(ts = Date.now()) {
+        const d = new Date(ts - DAY_START_HOUR * 3600000);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function dayNumber(key) { const [y, m, d] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY_MS); }
+
+      function recordDaily(isCorrect) {
+        const key = dayKey();
+        const e = state.daily[key] || { n: 0, c: 0 };
+        e.n += 1; if (isCorrect) e.c += 1;
+        state.daily[key] = e;
+        const goal = Number(state.settings.dailyGoal) || 0;
+        if (goal > 0 && e.n === goal) showToast(`今日の目標 ${goal}問を達成しました 🎉`, 'success');
+      }
+
+      // 連続日数は「その日に1問でも答えたら1日」と数える。今日まだ0問でも、昨日まで続いていれば途切れていない扱い。
+      function getDailyStats() {
+        const today = state.daily[dayKey()] || { n: 0, c: 0 };
+        const had = offset => ((state.daily[dayKey(Date.now() - offset * DAY_MS)] || {}).n || 0) > 0;
+        let streak = 0;
+        for (let i = today.n > 0 ? 0 : 1; had(i); i++) streak++;
+        const nums = Object.keys(state.daily).filter(k => (state.daily[k].n || 0) > 0).map(dayNumber).sort((a, b) => a - b);
+        let longest = 0, run = 0;
+        nums.forEach((v, i) => { run = (i > 0 && v === nums[i - 1] + 1) ? run + 1 : 1; if (run > longest) longest = run; });
+        return { n: today.n, c: today.c, goal: Number(state.settings.dailyGoal) || 0, streak, todayDone: today.n > 0, longest: Math.max(longest, streak) };
+      }
+
+      function renderTodayStrip() {
+        const st = getDailyStats();
+        const pct = st.goal ? Math.min(100, Math.round(st.n / st.goal * 100)) : 0;
+        const streakText = st.streak > 0
+          ? `${st.streak}日連続${st.todayDone ? '' : '（今日はまだ）'}`
+          : (st.todayDone ? '1日目' : 'まだ記録がありません');
+        return `<div class="today-strip">
+          <div><span class="today-num">${st.n}</span>${st.goal ? ` / ${st.goal}問` : '問'}<span class="today-sub">今日の練習${st.n ? `・正解 ${st.c}` : ''}${st.goal && st.n >= st.goal ? '・目標達成' : ''}</span></div>
+          ${st.goal ? `<div class="today-track"><div class="today-fill" style="width:${pct}%"></div></div>` : ''}
+          <div class="today-streak">${streakText}${st.longest > st.streak ? `・最長 ${st.longest}日` : ''}</div>
+        </div>`;
+      }
+
+      // 問題一覧・分析タブ: 直近14日の練習量（1系列の棒グラフ）
+      function renderDailyChart() {
+        const card = document.getElementById('dailyChartCard');
+        if (!card) return;
+        const goal = Number(state.settings.dailyGoal) || 0;
+        const days = [];
+        for (let i = 13; i >= 0; i--) {
+          const ts = Date.now() - i * DAY_MS, key = dayKey(ts), e = state.daily[key] || { n: 0, c: 0 };
+          const d = new Date(ts - DAY_START_HOUR * 3600000);
+          days.push({ key, n: e.n || 0, c: e.c || 0, label: `${d.getMonth() + 1}/${d.getDate()}`, wd: '日月火水木金土'[d.getDay()], isToday: i === 0 });
+        }
+        const maxN = Math.max(...days.map(d => d.n));
+        const top = Math.max(maxN, goal, 1), H = 96;
+        const peak = days.findIndex(d => d.n === maxN && maxN > 0);
+        const describe = d => `${d.label}（${d.wd}）${d.isToday ? ' 今日' : ''}：${d.n}問${d.n ? `・正解 ${d.c}（${Math.round(d.c / d.n * 100)}%）` : ''}`;
+        const st = getDailyStats();
+        card.innerHTML = `
+          <div class="daily-head">
+            <strong>直近14日の練習</strong>
+            <span>${st.streak > 0 ? `${st.streak}日連続${st.todayDone ? '' : '（今日はまだ）'}` : '連続記録なし'}${st.longest > st.streak ? `・最長 ${st.longest}日` : ''}</span>
+          </div>
+          <div class="daily-plot" role="img" aria-label="直近14日の、1日ごとの練習問題数の棒グラフ">
+            ${goal ? `<div class="daily-goal" style="bottom:${Math.round(goal / top * H)}px"><span>目標 ${goal}</span></div>` : ''}
+            ${days.map((d, i) => `<button type="button" class="daily-col${d.isToday ? ' today' : ''}${d.n ? '' : ' empty'}" data-day="${i}" title="${escapeHtml(describe(d))}">
+              ${(d.isToday || i === peak) && d.n ? `<span class="daily-val">${d.n}</span>` : ''}
+              <span class="daily-bar" style="height:${d.n ? Math.max(3, Math.round(d.n / top * H)) : 2}px"></span>
+            </button>`).join('')}
+          </div>
+          <div class="daily-axis">${days.map((d, i) => `<span>${d.isToday ? '今日' : (i % 2 === 1 ? d.label : '')}</span>`).join('')}</div>
+          <div class="daily-detail" id="dailyDetail">${escapeHtml(describe(days[13]))}</div>
+          <details class="daily-table"><summary>表で見る</summary>
+            <table><thead><tr><th>日付</th><th>答えた数</th><th>正解</th></tr></thead>
+            <tbody>${days.slice().reverse().map(d => `<tr><td>${d.label}（${d.wd}）</td><td>${d.n}</td><td>${d.c}</td></tr>`).join('')}</tbody></table>
+          </details>`;
+        const detail = document.getElementById('dailyDetail');
+        card.querySelectorAll('.daily-col').forEach(col => {
+          const show = () => {
+            card.querySelectorAll('.daily-col.sel').forEach(c => c.classList.remove('sel'));
+            col.classList.add('sel');
+            detail.textContent = describe(days[Number(col.dataset.day)]);
+          };
+          col.addEventListener('click', show); col.addEventListener('mouseenter', show); col.addEventListener('focus', show);
+        });
       }
 
       function getProgress(id) {
@@ -2144,6 +2283,7 @@
       function applySRSRating(qId, rating, buzzPct) {
         const prog = { ...getProgress(qId) };
         const now = Date.now(), DAY = 86400000;
+        recordDaily(rating >= 2);
         prog.attempts = (prog.attempts || 0) + 1;
         if (rating >= 2) prog.correctCount = (prog.correctCount || 0) + 1;
         if (typeof buzzPct === 'number' && !Number.isNaN(buzzPct)) {
@@ -2228,6 +2368,7 @@
         document.getElementById('optFurigana').checked = s.hideFurigana;
         document.getElementById('pillFurigana').classList.toggle('active', s.hideFurigana);
         document.getElementById('optSound').checked = s.sound;
+        document.getElementById('dailyGoalSelect').value = String(Number(s.dailyGoal) || 0);
         document.getElementById('pillSound').classList.toggle('active', s.sound);
 
       }
@@ -2475,7 +2616,7 @@
           const next = state.bz.srsNextDue
             ? new Date(state.bz.srsNextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
             : '';
-          container.innerHTML = `<div class="empty-state"><h3>🎉 いまやるべき復習は完了！</h3><p>期限の来た問題も新規問題もありません。${next ? `次の復習は ${escapeHtml(next)} ごろです。` : ''}</p><button type="button" class="btn btn-primary" id="bzGoRandomBtn">ランダムで練習する</button></div>`;
+          container.innerHTML = `<div class="empty-state">${renderTodayStrip()}<h3 style="margin-top:18px;">🎉 いまやるべき復習は完了！</h3><p>期限の来た問題も新規問題もありません。${next ? `次の復習は ${escapeHtml(next)} ごろです。` : ''}</p><button type="button" class="btn btn-primary" id="bzGoRandomBtn">ランダムで練習する</button></div>`;
           document.getElementById('bzGoRandomBtn').addEventListener('click', () => {
             state.bz.queueMode = 'random'; document.getElementById('bzQueueMode').value = 'random';
             buildBuzzerQueue(); renderBuzzerStage();
@@ -2491,7 +2632,7 @@
           return;
         }
         if (state.bz.phase === 'done') {
-          container.innerHTML = `<div class="empty-state"><h3>セッション完了！</h3><p>${state.bz.queue.length}問を走り切りました。</p><button type="button" class="btn btn-primary" id="bzRestartBtn">新しいキューで続ける</button></div>`;
+          container.innerHTML = `<div class="empty-state">${renderTodayStrip()}<h3 style="margin-top:18px;">セッション完了！</h3><p>${state.bz.queue.length}問を走り切りました。</p><button type="button" class="btn btn-primary" id="bzRestartBtn">新しいキューで続ける</button></div>`;
           document.getElementById('bzRestartBtn').addEventListener('click', () => {
             state.bz.customQueueIds = null; buildBuzzerQueue();
             if (state.bz.queue.length) startReadingBuzzer(); else renderBuzzerStage();
@@ -2510,7 +2651,7 @@
         if (state.bz.phase === 'idle') {
           const voiceOn = 'speechSynthesis' in window && state.settings.displayMode !== 'silent' && (state.settings.tts || state.settings.displayMode === 'blind');
           const needCalib = voiceOn && !hasAnyVoiceCalibration(Number(ms.ttsRate) || 1);
-          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div>下のボタンで出題開始</div>${needCalib ? `<div class="calib-box"><div>この端末の声の速さをまだ測っていません。測ると、文字と音声がそろいます。</div><button type="button" class="btn btn-soft btn-sm" id="bzCalibBtn">声の速さを測る（約6秒）</button></div>` : ''}</div>`;
+          qBoxHtml = `<div style="text-align:center; padding:20px 0; color:var(--text-secondary);"><div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">問題待機中（全 ${totalLen} 文字）</div><div>下のボタンで出題開始</div>${renderTodayStrip()}${needCalib ? `<div class="calib-box"><div>この端末の声の速さをまだ測っていません。測ると、文字と音声がそろいます。</div><button type="button" class="btn btn-soft btn-sm" id="bzCalibBtn">声の速さを測る（約6秒）</button></div>` : ''}</div>`;
         } else if (state.bz.phase === 'waiting' || state.bz.phase === 'reading') {
           qBoxHtml = state.settings.displayMode === 'blind'
             ? `<div class="blind-indicator"><div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div><div style="font-weight:800;">ブラインド聴覚モード再生中…</div></div>`
@@ -2564,6 +2705,7 @@
               ${state.settings.hardMode ? `<span class="badge ${q.category === 'hard' ? 'badge-hard' : 'badge-basic'}">${q.category === 'hard' ? '🔥 難問' : '⚡ 短文基本'}</span>` : ''}
               <span class="badge badge-source">${escapeHtml(q.source)}</span>
               <span class="badge badge-accent mono">${state.bz.index + 1} / ${state.bz.queue.length}</span>
+              ${state.bz.phase === 'revealed' ? (st => `<span class="badge badge-source mono">今日 ${st.n}${st.goal ? ` / ${st.goal}` : ''}</span>`)(getDailyStats()) : ''}
               <span class="badge badge-emerald mono" id="bzStatusPill">${escapeHtml(state.bz.statusText)}</span>
               <span class="mono" id="bzLiveCharCount" style="font-size:12px; color:var(--text-secondary);">${state.bz.revealIdx} / ${totalLen}字 (${curPct}%)</span>
             </div>
@@ -2709,6 +2851,7 @@
             buzzSum += p.buzzSum || 0; buzzCnt += p.buzzCount || 0;
           }
         }
+        renderDailyChart();
         document.getElementById('kpiGrid').innerHTML = `
           <div class="kpi-card"><div class="kpi-label">登録問題数</div><div class="kpi-value">${total.toLocaleString()}</div><div class="kpi-sub">現在のモード</div></div>
           <div class="kpi-card"><div class="kpi-label">学習済み率</div><div class="kpi-value">${total ? Math.round(studied / total * 100) : 0}%</div><div class="kpi-sub">${studied} / ${total}問</div></div>
@@ -2814,6 +2957,7 @@
 
       function applyRestore(data) {
         state.questions = data.questions; state.progress = data.progress || {}; state.reverseProgress = data.reverseProgress || {};
+        state.daily = (data.daily && typeof data.daily === 'object') ? data.daily : {};
         if (data.settings) state.settings = { ...state.settings, ...data.settings };
         if (typeof (data.settings || {}).hardMode !== 'boolean') state.settings.hardMode = data.questions.some(q => q.category === 'hard');
         migrateSpeedDefaults(data.settings);
@@ -2974,6 +3118,10 @@
           state.theme = state.themeExplicit ? v : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
           applyTheme(); persistState();
         });
+        document.getElementById('dailyGoalSelect').addEventListener('change', e => {
+          state.settings.dailyGoal = Number(e.target.value) || 0;
+          persistState(); renderActiveTab();
+        });
         document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
         document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
         document.getElementById('settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeSettingsModal(); });
@@ -3046,7 +3194,7 @@
         document.getElementById('commitImportBtn').addEventListener('click', commitPendingImports);
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify({ version: 1, questions: state.questions, progress: state.progress, reverseProgress: state.reverseProgress, settings: state.settings }, null, 2)], { type: 'application/json' });
+          const blob = new Blob([JSON.stringify({ version: 1, questions: state.questions, progress: state.progress, reverseProgress: state.reverseProgress, daily: state.daily, settings: state.settings }, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a'); a.href = url; a.download = `quizdojo_backup_${new Date().toISOString().slice(0, 10)}.json`;
           document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -3068,7 +3216,7 @@
         document.getElementById('resetAllBtn').addEventListener('click', () => {
           if (armedKey !== 'resetAll') { armedKey = 'resetAll'; document.getElementById('resetAllBtn').textContent = 'もう一度クリックして完全初期化を確定'; return; }
           armedKey = null; document.getElementById('resetAllBtn').textContent = '全問題・学習履歴を完全に削除 (0問に戻す)';
-          state.questions = []; state.progress = {}; state.reverseProgress = {};
+          state.questions = []; state.progress = {}; state.reverseProgress = {}; state.daily = {};
           rebuildIndexes(); persistState(); updateGlobalUI(); refreshAllFilters(); resetAllQueues(); renderModalDatasets(); renderActiveTab();
           showToast('全データを初期化しました (0問)', 'info');
         });
