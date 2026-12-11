@@ -741,6 +741,10 @@
     .today-track { height: 6px; background: var(--bg-elevated); border-radius: 99px; overflow: hidden; }
     .today-fill { height: 100%; background: var(--accent); border-radius: 99px; }
     .today-streak { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); }
+    .today-share { align-self: center; margin-top: 2px; }
+    .share-text { width: 100%; min-height: 184px; box-sizing: border-box; resize: vertical; padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.7; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .share-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .share-actions .btn { flex: 1 1 140px; justify-content: center; }
 
     .daily-card { padding: 14px 16px 12px; margin-bottom: 16px; }
     .daily-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13.5px; margin-bottom: 8px; }
@@ -1243,6 +1247,23 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-panel" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="shareModalTitle">今日の記録をシェア</h2>
+        <button type="button" class="btn btn-sm" id="closeShareBtn">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <textarea class="share-text" id="shareText" aria-label="シェアする文章" spellcheck="false"></textarea>
+        <div class="share-actions">
+          <button type="button" class="btn btn-primary" id="sharePostBtn">Xでポスト</button>
+          <button type="button" class="btn" id="shareCopyBtn">コピー</button>
+        </div>
+        <p class="settings-note" style="margin:0;">文章は自由に書きかえられます。入るのは数だけで、問題集の名前や問題文は入りません。</p>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack"></div>
 
   <script>
@@ -1255,7 +1276,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.12.0';
+      const APP_VERSION = '1.13.0';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1297,6 +1318,9 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.13.0', date: '2026-12-11', items: [
+          ['add', '「今日の記録をシェア」を追加。今日の問題数・正解数・連続日数を文章にして、Xにポストしたりコピーしたりできます（問題集の名前や問題文は入りません）']
+        ] },
         { v: '1.12.0', date: '2026-12-05', items: [
           ['new', '「音声を合わせる」を追加。テスト音声を聞いて「文字が先」「ぴったり」「声が先」を選ぶだけで、その端末に合うように自動で調整します（約30秒）。端末やイヤホンによって音の遅れが違うため、最初に一度だけお願いします'],
           ['improve', '設定の「声の速さを測り直す」を「音声を合わせ直す」にまとめました。タイミング補正の幅も ±1500ms に広げました']
@@ -1799,7 +1823,34 @@
           <div><span class="today-num">${st.n}</span>${st.goal ? ` / ${st.goal}問` : '問'}<span class="today-sub">今日の練習${st.n ? `・正解 ${st.c}` : ''}${st.goal && st.n >= st.goal ? '・目標達成' : ''}</span></div>
           ${st.goal ? `<div class="today-track"><div class="today-fill" style="width:${pct}%"></div></div>` : ''}
           <div class="today-streak">${streakText}${st.longest > st.streak ? `・最長 ${st.longest}日` : ''}</div>
+          ${st.n > 0 ? '<button type="button" class="btn btn-sm today-share" data-share-today>今日の記録をシェア</button>' : ''}
         </div>`;
+      }
+
+      // 今日の記録をシェア: 数だけを文章にする（問題集の名前や問題文は入れない）
+      function buildShareText() {
+        const st = getDailyStats();
+        const d = new Date(Date.now() - DAY_START_HOUR * 3600000);
+        const lines = [`${d.getMonth() + 1}/${d.getDate()} 今日の早押し練習`];
+        lines.push(st.n > 0 ? `${st.n}問（正解 ${st.c}問・${Math.round(st.c / st.n * 100)}%）` : 'まだ0問');
+        if (st.goal > 0 && st.n >= st.goal) lines.push(`目標 ${st.goal}問 達成`);
+        if (st.streak >= 2) lines.push(`${st.streak}日連続`);
+        lines.push('#QuizDojo');
+        return lines.join('\n');
+      }
+      function openShareModal() {
+        document.getElementById('shareText').value = buildShareText();
+        document.getElementById('shareModal').classList.add('open');
+      }
+      function closeShareModal() { document.getElementById('shareModal').classList.remove('open'); }
+      async function copyShareText() {
+        const el = document.getElementById('shareText');
+        try { await navigator.clipboard.writeText(el.value); showToast('コピーしました', 'success'); }
+        catch (_) { el.focus(); el.select(); showToast('コピーできませんでした。文章を選んでコピーしてください', 'error'); }
+      }
+      function postShareToX() {
+        const url = 'https://x.com/intent/post?text=' + encodeURIComponent(document.getElementById('shareText').value);
+        window.open(url, '_blank', 'noopener');
       }
 
       // 問題一覧・分析タブ: 直近14日の練習量（1系列の棒グラフ）
@@ -1822,6 +1873,7 @@
           <div class="daily-head">
             <strong>直近14日の練習</strong>
             <span>${st.streak > 0 ? `${st.streak}日連続${st.todayDone ? '' : '（今日はまだ）'}` : '連続記録なし'}${st.longest > st.streak ? `・最長 ${st.longest}日` : ''}</span>
+            ${st.n > 0 ? '<button type="button" class="btn btn-sm" data-share-today>今日の記録をシェア</button>' : ''}
           </div>
           <div class="daily-plot" role="img" aria-label="直近14日の、1日ごとの練習問題数の棒グラフ">
             ${goal ? `<div class="daily-goal" style="bottom:${Math.round(goal / top * H)}px"><span>目標 ${goal}</span></div>` : ''}
@@ -3309,6 +3361,7 @@
       // Keyboard Shortcuts
       document.addEventListener('keydown', e => {
         if (document.getElementById('syncWizardModal').classList.contains('open')) { if (e.key === 'Escape') closeSyncWizard(); return; }
+        if (document.getElementById('shareModal').classList.contains('open')) { if (e.key === 'Escape') closeShareModal(); return; }
         if (document.getElementById('changelogModal').classList.contains('open')) { if (e.key === 'Escape') closeChangelogModal(); return; }
         if (document.getElementById('settingsModal').classList.contains('open')) { if (e.key === 'Escape') closeSettingsModal(); return; }
         if (document.getElementById('feedbackModal').classList.contains('open')) { if (e.key === 'Escape') closeFeedbackModal(); return; }
@@ -3387,6 +3440,11 @@
             window.prompt('このリンクをコピーして、SafariやChromeで開いてください', link);
           }
         });
+        document.addEventListener('click', e => { if (e.target.closest('[data-share-today]')) openShareModal(); });
+        document.getElementById('closeShareBtn').addEventListener('click', closeShareModal);
+        document.getElementById('shareModal').addEventListener('click', e => { if (e.target.id === 'shareModal') closeShareModal(); });
+        document.getElementById('shareCopyBtn').addEventListener('click', copyShareText);
+        document.getElementById('sharePostBtn').addEventListener('click', postShareToX);
         document.getElementById('openFeedbackBtn').addEventListener('click', openFeedbackModal);
         document.getElementById('footerFeedbackBtn').addEventListener('click', openFeedbackModal);
         document.getElementById('closeFeedbackBtn').addEventListener('click', closeFeedbackModal);
