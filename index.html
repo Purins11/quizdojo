@@ -871,6 +871,7 @@
           <select id="bzQueueMode" class="select-input">
             <option value="srs">スマート復習 (SRS優先)</option>
             <option value="random">ランダム</option>
+            <option value="order">1番から順（収録順）</option>
             <option value="slow">遅押し改善 (&gt;65%)</option>
             <option value="wrong">誤答復習</option>
           </select>
@@ -1276,7 +1277,7 @@
       // Generic non-quiz phrase for TTS sync testing
       const GENERIC_SYNC_TEST_PHRASE = "テスト読み上げです。音声と文字表示のタイミングが合っているか確認してください。";
       const STORAGE_KEY = 'quizdojo_ghp_v1';
-      const APP_VERSION = '1.13.0';
+      const APP_VERSION = '1.14.0';
 
       // ---- サンプル問題 ---------------------------------------------
       // お試し用のオリジナル問題（[問題文, 解答, 備考]）。最初の画面の「サンプル問題で試す」で読み込む。
@@ -1318,6 +1319,9 @@
       // 修正・変更を公開するたびに、いちばん上に1件追加する（APP_VERSION も合わせて上げる）。
       // kind: 'fix' = 不具合の修正 / 'improve' = 改善 / 'add' = 追加 / 'remove' = 削除
       const CHANGELOG = [
+        { v: '1.14.0', date: '2026-12-12', items: [
+          ['add', '早押し道場の出題モードに「1番から順（収録順）」を追加。読み込んだ問題集の並びのまま、1番から順に出題します（フィードバックありがとうございます！）']
+        ] },
         { v: '1.13.0', date: '2026-12-11', items: [
           ['add', '「今日の記録をシェア」を追加。今日の問題数・正解数・連続日数を文章にして、Xにポストしたりコピーしたりできます（問題集の名前や問題文は入りません）']
         ] },
@@ -2620,6 +2624,7 @@
         if (bz.queueMode === 'slow') pool = pool.filter(q => (state.progress[q.id]?.bestBuzzPct ?? 0) > 65);
         else if (bz.queueMode === 'wrong') pool = pool.filter(q => (state.progress[q.id]?.lapses || 0) > 0 || state.progress[q.id]?.lastRating === 1);
         else if (bz.queueMode === 'random') pool = shuffleArray(pool);
+        else if (bz.queueMode === 'order') { /* 収録順（CSVの並び）のまま。poolは読み込んだ順を保持している */ }
         else {
           const due = [], fresh = [], up = [];
           for (const q of pool) {
@@ -2735,7 +2740,10 @@
         const buzzPct = Math.min(100, Math.max(1, Math.round((state.bz.buzzIdx / Math.max(1, disp.length)) * 100)));
         if (rating === 1) {
           playSound('wrong');
-          state.bz.queue.splice(Math.min(state.bz.queue.length, state.bz.index + 3), 0, q.id);
+          // 順番モードでは1番から順に出すため、誤答の再挿入はしない（SRSの記録は下で付く）
+          if (state.bz.queueMode !== 'order' || state.bz.customQueueIds) {
+            state.bz.queue.splice(Math.min(state.bz.queue.length, state.bz.index + 3), 0, q.id);
+          }
         } else { playSound('correct'); }
         applySRSRating(q.id, rating, buzzPct);
         advanceBuzzer(true);
